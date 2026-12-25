@@ -14,9 +14,10 @@
         }
 
         #bubble-stage {
-            width: 100%;
+            /* 크롬북·노트북·모바일 등 화면 높이에 맞춰 발사대까지 한 화면에 들어오도록 조정 */
+            width: min(100%, 440px, max(260px, calc((100dvh - 235px) * (440 / 580))));
             aspect-ratio: 440 / 580;
-            max-width: 440px;
+            margin: 0 auto;
             touch-action: none;
             user-select: none;
             -webkit-user-select: none;
