@@ -126,6 +126,8 @@
         .planet-atlas-grid {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+            /* 모든 행성 도감 카드의 높이를 가장 긴 카드에 맞춰 똑같이 통일 */
+            grid-auto-rows: 1fr;
             gap: 0.8rem;
         }
 
@@ -133,6 +135,7 @@
             display: flex;
             align-items: center;
             gap: 0.75rem;
+            height: 100%;
             padding: 0.8rem;
             background: rgba(13, 18, 44, 0.85);
             border: 2px solid var(--panel-border);
