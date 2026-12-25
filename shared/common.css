@@ -112,6 +112,20 @@ html, body {
     white-space: nowrap;
 }
 
+.brand-icon {
+    width: 28px;
+    height: 28px;
+    display: block;
+    flex-shrink: 0;
+}
+
+.nav-icon {
+    width: 18px;
+    height: 18px;
+    display: block;
+    flex-shrink: 0;
+}
+
 .nav-links {
     display: flex;
     flex-wrap: wrap;
