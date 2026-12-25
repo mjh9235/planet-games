@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>행성 합치기 - 태양계 행성 게임</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <!-- Matter.js 물리 엔진 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+    <link rel="stylesheet" href="../shared/common.css">
+    <style>
+        .merge-main-col {
+            max-width: 420px;
+        }
+
+        #game-container {
+            width: 100%;
+            aspect-ratio: 400 / 580;
+            max-width: 420px;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        #game-container canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* 게임 종료 기준선 (빨간 점선) */
+        #game-over-line {
+            position: absolute;
+            top: 16.5%;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: repeating-linear-gradient(
+                90deg,
+                #f87171,
+                #f87171 10px,
+                transparent 10px,
+                transparent 20px
+            );
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .danger-tag {
+            position: absolute;
+            top: calc(16.5% - 18px);
+            left: 8px;
+            font-size: 0.72rem;
+            color: #fca5a5;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        #next-planet-display {
+            width: 46px;
+            height: 46px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(7, 10, 30, 0.85);
+            border: 2px solid var(--panel-border);
+            padding: 3px;
+        }
+
+        .next-box {
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- 반짝이는 우주 별 배경 -->
+    <div id="starfield"></div>
+
+    <!-- 공통 상단 내비게이션 바 -->
+    <nav class="top-nav" aria-label="메인 메뉴">
+        <div class="top-nav-inner">
+            <a href="../index.html" class="brand-link">🪐 태양계 행성 게임</a>
+            <div class="nav-links">
+                <a href="../index.html" class="nav-btn">🏠 메인</a>
+                <a href="./merge.html" class="nav-btn active">🪐 행성 합치기</a>
+                <a href="./bubble.html" class="nav-btn">🫧 행성 버블</a>
+                <a href="./pang.html" class="nav-btn">💥 행성 팡</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="page-shell">
+        <!-- 공통 게임 헤더 -->
+        <header class="game-header">
+            <h1 class="game-title">🪐 행성 합치기</h1>
+            <p class="game-subtitle">같은 행성끼리 부딪혀 더 큰 행성으로 진화시키세요!</p>
+        </header>
+
+        <div class="game-layout">
+            <!-- 왼쪽: 점수판 + 게임 무대 -->
+            <section class="game-main-col merge-main-col">
+                <div class="pixel-panel hud-bar">
+                    <div class="hud-stat">
+                        <span class="hud-label">점수</span>
+                        <span id="score" class="hud-value accent-yellow">0</span>
+                    </div>
+
+                    <div class="next-box">
+                        <div class="hud-stat" style="text-align:right;">
+                            <span class="hud-label">다음 행성</span>
+                            <span id="next-planet-name" style="font-size:0.85rem; color:#e2e8f0;">수성</span>
+                        </div>
+                        <div id="next-planet-display"></div>
+                    </div>
+
+                    <button id="top-restart-btn" class="pixel-btn secondary small" type="button">↻ 다시</button>
+                </div>
+
+                <div id="game-container" class="game-stage-frame">
+                    <span class="danger-tag">위험선</span>
+                    <div id="game-over-line"></div>
+                </div>
+            </section>
+
+            <!-- 오른쪽: 게임 방법 + 행성 크기 순서 도감 -->
+            <aside class="game-side-col">
+                <div class="pixel-panel side-panel">
+                    <h2 class="side-panel-title">🎮 게임 방법</h2>
+                    <p class="how-to-box">
+                        • 마우스나 손가락으로 좌우 위치를 정하고 클릭(터치)해 행성을 떨어뜨리세요.<br>
+                        • 똑같은 행성 두 개가 만나면 한 단계 더 큰 행성으로 합쳐집니다.<br>
+                        • 행성이 빨간 위험선 위로 쌓여 멈추면 게임이 끝납니다.
+                    </p>
+                </div>
+
+                <div class="pixel-panel side-panel">
+                    <h2 class="side-panel-title">🪐 행성 크기 순서</h2>
+                    <ul id="guide-list" class="planet-guide-list"></ul>
+                </div>
+            </aside>
+        </div>
+    </main>
+
+    <!-- 공통 게임 종료 모달 -->
+    <div id="modal" class="space-modal hidden">
+        <div class="space-modal-card">
+            <h2 class="space-modal-title">게임 종료!</h2>
+            <p class="space-modal-score-label">최종 점수</p>
+            <p id="modal-score" class="space-modal-score">0</p>
+            <div class="space-modal-actions">
+                <button id="restart-button" class="pixel-btn" type="button">다시 하기</button>
+                <a href="../index.html" class="pixel-btn secondary">메인으로</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="../shared/planets.js"></script>
+    <script>
+        // 우주 별 배경 초기화
+        PlanetKit.initStarfield(75);
+
+        const { Engine, Render, Runner, Bodies, Composite, Events, Body, Vector } = Matter;
+
+        // 실제 크기 순으로 정렬된 행성 데이터 (수성 -> 화성 -> 금성 -> 지구 -> 해왕성 -> 천왕성 -> 토성 -> 목성)
+        const PLANET_DATA = PlanetKit.MERGE_PLANETS;
+        const PLANET_IMAGES = PlanetKit.preloadPlanetImages(PLANET_DATA);
+
+        const MAX_LEVEL = PLANET_DATA.length - 1;
+        const START_DROP_LEVEL = 4; // 초반 드롭은 수성~지구(0~3)까지만 등장
+
+        const CONTAINER_WIDTH = 400;
+        const CONTAINER_HEIGHT = 580;
+        const DROP_POSITION_Y = 48;
+        const GAME_OVER_LINE_Y = 96;
+
+        const container = document.getElementById('game-container');
+        const scoreEl = document.getElementById('score');
+        const nextPlanetEl = document.getElementById('next-planet-display');
+        const nextPlanetNameEl = document.getElementById('next-planet-name');
+        const modalEl = document.getElementById('modal');
+        const modalScoreEl = document.getElementById('modal-score');
+        const restartButton = document.getElementById('restart-button');
+        const topRestartBtn = document.getElementById('top-restart-btn');
+        const guideListEl = document.getElementById('guide-list');
+
+        let engine, render, runner;
+        let score = 0;
+        let currentPlanetBody = null;
+        let nextPlanetLevel = 0;
+        let isDropping = false;
+        let isGameOver = false;
+        let justDroppedPlanet = null;
+        let dropTimer = null;
+        let mergingIds = new Set();
+
+        // 오른쪽 행성 크기 순서 도감 채우기
+        function populatePlanetGuide() {
+            guideListEl.innerHTML = '';
+            PLANET_DATA.forEach((planet, idx) => {
+                const li = document.createElement('li');
+                li.className = 'planet-guide-item';
+                li.innerHTML = `
+                    <div class="planet-guide-icon">${planet.createSvg('w-full h-full')}</div>
+                    <span class="planet-guide-name">${idx + 1}. ${planet.name}</span>
+                    <span class="planet-guide-meta">+${planet.score}</span>
+                `;
+                guideListEl.appendChild(li);
+            });
+        }
+
+        // 행성 물리 객체 생성 (기본 도형은 숨기고, afterRender에서 실제 행성 이미지로 그립니다)
+        function createPlanet(x, y, level) {
+            const planet = PLANET_DATA[level];
+            return Bodies.circle(x, y, planet.radius, {
+                level: level,
+                restitution: 0.25,
+                friction: 0.5,
+                density: 0.0012,
+                label: 'planet',
+                render: {
+                    visible: false
+                }
+            });
+        }
+
+        function spawnNextPlanet() {
+            nextPlanetLevel = Math.floor(Math.random() * START_DROP_LEVEL);
+            const nextPlanet = PLANET_DATA[nextPlanetLevel];
+            nextPlanetEl.innerHTML = nextPlanet.createSvg('w-full h-full');
+            nextPlanetNameEl.textContent = nextPlanet.name;
+        }
+
+        function spawnCurrentPlanet() {
+            const currentLevel = nextPlanetLevel;
+            currentPlanetBody = createPlanet(CONTAINER_WIDTH / 2, DROP_POSITION_Y, currentLevel);
+            Body.setStatic(currentPlanetBody, true);
+            Composite.add(engine.world, currentPlanetBody);
+            spawnNextPlanet();
+        }
+
+        function dropCurrentPlanet() {
+            if (!currentPlanetBody || isDropping || isGameOver) return;
+
+            isDropping = true;
+            Body.setStatic(currentPlanetBody, false);
+            justDroppedPlanet = currentPlanetBody;
+            currentPlanetBody = null;
+
+            if (dropTimer) clearTimeout(dropTimer);
+            dropTimer = setTimeout(() => {
+                if (!isGameOver) {
+                    spawnCurrentPlanet();
+                    isDropping = false;
+                    justDroppedPlanet = null;
+                }
+            }, 700);
+        }
+
+        // Matter.js 캔버스 위에 실제 행성 그래픽과 조준선을 직접 그리기
+        function renderPlanetsOverlay() {
+            const ctx = render.context;
+            const bodies = Composite.allBodies(engine.world);
+
+            // 현재 들고 있는 행성의 낙하 조준선 그리기
+            if (currentPlanetBody && !isGameOver) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(currentPlanetBody.position.x, currentPlanetBody.position.y);
+                ctx.lineTo(currentPlanetBody.position.x, CONTAINER_HEIGHT);
+                ctx.strokeStyle = 'rgba(125, 211, 252, 0.28)';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([6, 6]);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 모든 행성 그리기
+            for (const body of bodies) {
+                if (body.label !== 'planet') continue;
+                const planet = PLANET_DATA[body.level];
+                const img = PLANET_IMAGES[body.level];
+                const drawRadius = planet.radius * planet.drawScale;
+
+                ctx.save();
+                ctx.translate(body.position.x, body.position.y);
+                ctx.rotate(body.angle);
+
+                if (img && img.complete && img.naturalWidth > 0) {
+                    ctx.drawImage(img, -drawRadius, -drawRadius, drawRadius * 2, drawRadius * 2);
+                } else {
+                    ctx.beginPath();
+                    ctx.arc(0, 0, planet.radius, 0, Math.PI * 2);
+                    ctx.fillStyle = planet.color;
+                    ctx.fill();
+                }
+
+                ctx.restore();
+            }
+        }
+
+        // 같은 행성 충돌 시 병합 처리
+        function onCollisionStart(event) {
+            if (isGameOver) return;
+
+            for (const pair of event.pairs) {
+                const { bodyA, bodyB } = pair;
+                if (bodyA.label !== 'planet' || bodyB.label !== 'planet') continue;
+                if (bodyA.level !== bodyB.level) continue;
+                if (bodyA.level >= MAX_LEVEL) continue;
+                if (mergingIds.has(bodyA.id) || mergingIds.has(bodyB.id)) continue;
+
+                mergingIds.add(bodyA.id);
+                mergingIds.add(bodyB.id);
+
+                const mergePos = Vector.mult(Vector.add(bodyA.position, bodyB.position), 0.5);
+                const nextLevel = bodyA.level + 1;
+
+                Composite.remove(engine.world, [bodyA, bodyB]);
+
+                const newPlanet = createPlanet(mergePos.x, mergePos.y, nextLevel);
+                Composite.add(engine.world, newPlanet);
+
+                score += PLANET_DATA[nextLevel].score;
+                scoreEl.textContent = score;
+
+                Body.applyForce(newPlanet, newPlanet.position, {
+                    x: 0,
+                    y: -0.008 * newPlanet.mass
+                });
+            }
+        }
+
+        // 위험선(게임 오버 센서) 위 정지 감지
+        function onCollisionActive(event) {
+            if (isGameOver) return;
+
+            for (const pair of event.pairs) {
+                const { bodyA, bodyB } = pair;
+                if (bodyA.label === 'gameOverSensor' || bodyB.label === 'gameOverSensor') {
+                    const planet = (bodyA.label === 'gameOverSensor') ? bodyB : bodyA;
+                    if (
+                        planet.label === 'planet' &&
+                        !planet.isStatic &&
+                        planet !== currentPlanetBody &&
+                        planet !== justDroppedPlanet &&
+                        planet.speed < 0.12
+                    ) {
+                        endGame();
+                        break;
+                    }
+                }
+            }
+        }
+
+        function endGame() {
+            if (isGameOver) return;
+            isGameOver = true;
+            if (runner) Runner.stop(runner);
+            modalScoreEl.textContent = score;
+            modalEl.classList.remove('hidden');
+        }
+
+        function initGame() {
+            score = 0;
+            isDropping = false;
+            isGameOver = false;
+            currentPlanetBody = null;
+            justDroppedPlanet = null;
+            mergingIds.clear();
+            if (dropTimer) clearTimeout(dropTimer);
+
+            scoreEl.textContent = '0';
+            modalEl.classList.add('hidden');
+
+            if (render) {
+                Render.stop(render);
+                if (render.canvas) render.canvas.remove();
+            }
+            if (runner) Runner.stop(runner);
+            if (engine) Composite.clear(engine.world);
+
+            engine = Engine.create({
+                gravity: { y: 0.9 },
+                timing: { timeScale: 1.15 }
+            });
+
+            render = Render.create({
+                element: container,
+                engine: engine,
+                options: {
+                    width: CONTAINER_WIDTH,
+                    height: CONTAINER_HEIGHT,
+                    wireframes: false,
+                    background: 'transparent'
+                }
+            });
+
+            runner = Runner.create();
+
+            // 보이지 않는 바닥과 좌우 벽 생성
+            const wallOptions = {
+                isStatic: true,
+                render: { visible: false }
+            };
+            Composite.add(engine.world, [
+                Bodies.rectangle(CONTAINER_WIDTH / 2, CONTAINER_HEIGHT + 25, CONTAINER_WIDTH + 40, 50, wallOptions),
+                Bodies.rectangle(-25, CONTAINER_HEIGHT / 2, 50, CONTAINER_HEIGHT + 40, wallOptions),
+                Bodies.rectangle(CONTAINER_WIDTH + 25, CONTAINER_HEIGHT / 2, 50, CONTAINER_HEIGHT + 40, wallOptions)
+            ]);
+
+            // 위험선 센서
+            const gameOverSensor = Bodies.rectangle(CONTAINER_WIDTH / 2, GAME_OVER_LINE_Y, CONTAINER_WIDTH, 8, {
+                isStatic: true,
+                isSensor: true,
+                label: 'gameOverSensor',
+                render: { visible: false }
+            });
+            Composite.add(engine.world, gameOverSensor);
+
+            Events.on(engine, 'collisionStart', onCollisionStart);
+            Events.on(engine, 'collisionActive', onCollisionActive);
+            Events.on(render, 'afterRender', renderPlanetsOverlay);
+
+            spawnNextPlanet();
+            spawnCurrentPlanet();
+
+            Runner.run(runner, engine);
+            Render.run(render);
+        }
+
+        // 마우스 및 터치 입력 처리 (한 번만 등록하여 재시작 시 중복 방지)
+        function updateAimPosition(clientX) {
+            if (!currentPlanetBody || isGameOver) return;
+            const rect = container.getBoundingClientRect();
+            const scaleX = CONTAINER_WIDTH / rect.width;
+            let x = (clientX - rect.left) * scaleX;
+
+            const radius = PLANET_DATA[currentPlanetBody.level].radius;
+            x = Math.max(radius + 2, Math.min(CONTAINER_WIDTH - radius - 2, x));
+            Body.setPosition(currentPlanetBody, { x, y: DROP_POSITION_Y });
+        }
+
+        container.addEventListener('mousemove', (e) => updateAimPosition(e.clientX));
+        container.addEventListener('mousedown', (e) => {
+            if (isGameOver) return;
+            updateAimPosition(e.clientX);
+            dropCurrentPlanet();
+        });
+
+        container.addEventListener('touchstart', (e) => {
+            if (isGameOver || e.touches.length === 0) return;
+            e.preventDefault();
+            updateAimPosition(e.touches[0].clientX);
+        }, { passive: false });
+
+        container.addEventListener('touchmove', (e) => {
+            if (isGameOver || e.touches.length === 0) return;
+            e.preventDefault();
+            updateAimPosition(e.touches[0].clientX);
+        }, { passive: false });
+
+        container.addEventListener('touchend', (e) => {
+            if (isGameOver) return;
+            e.preventDefault();
+            dropCurrentPlanet();
+        }, { passive: false });
+
+        restartButton.addEventListener('click', initGame);
+        topRestartBtn.addEventListener('click', initGame);
+
+        populatePlanetGuide();
+        initGame();
+    </script>
+</body>
+</html>

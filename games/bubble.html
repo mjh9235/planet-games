@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>행성 버블 - 태양계 행성 게임</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../shared/common.css">
+    <style>
+        .bubble-main-col {
+            max-width: 440px;
+        }
+
+        #bubble-stage {
+            width: 100%;
+            aspect-ratio: 440 / 580;
+            max-width: 440px;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+
+        .next-box {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        #next-bubble-preview {
+            width: 42px;
+            height: 42px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(7, 10, 30, 0.85);
+            border: 2px solid var(--panel-border);
+            padding: 3px;
+        }
+
+        .stage-toast {
+            position: absolute;
+            top: 42%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            padding: 0.75rem 1.25rem;
+            background: rgba(13, 18, 44, 0.94);
+            border: 3px solid var(--accent-yellow);
+            color: var(--accent-yellow);
+            font-size: 1.2rem;
+            text-align: center;
+            pointer-events: none;
+            z-index: 10;
+            box-shadow: 0 0 24px rgba(253, 224, 71, 0.35);
+        }
+
+        .stage-toast.hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- 반짝이는 우주 별 배경 -->
+    <div id="starfield"></div>
+
+    <!-- 공통 상단 내비게이션 바 -->
+    <nav class="top-nav" aria-label="메인 메뉴">
+        <div class="top-nav-inner">
+            <a href="../index.html" class="brand-link">🪐 태양계 행성 게임</a>
+            <div class="nav-links">
+                <a href="../index.html" class="nav-btn">🏠 메인</a>
+                <a href="./merge.html" class="nav-btn">🪐 행성 합치기</a>
+                <a href="./bubble.html" class="nav-btn active">🫧 행성 버블</a>
+                <a href="./pang.html" class="nav-btn">💥 행성 팡</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="page-shell">
+        <!-- 공통 게임 헤더 -->
+        <header class="game-header">
+            <h1 class="game-title">🫧 행성 버블</h1>
+            <p class="game-subtitle">각도를 조준해 같은 행성 3개 이상을 모아 터뜨리세요!</p>
+        </header>
+
+        <div class="game-layout">
+            <!-- 왼쪽: 점수판 + 게임 캔버스 -->
+            <section class="game-main-col bubble-main-col">
+                <div class="pixel-panel hud-bar">
+                    <div class="hud-stat">
+                        <span class="hud-label">점수</span>
+                        <span id="score" class="hud-value accent-yellow">0</span>
+                    </div>
+
+                    <div class="hud-stat">
+                        <span class="hud-label">단계</span>
+                        <span id="level" class="hud-value">1</span>
+                    </div>
+
+                    <div class="next-box">
+                        <div class="hud-stat" style="text-align:right;">
+                            <span class="hud-label">다음</span>
+                            <span id="next-bubble-name" style="font-size:0.8rem; color:#e2e8f0;">수성</span>
+                        </div>
+                        <div id="next-bubble-preview"></div>
+                    </div>
+
+                    <button id="top-restart-btn" class="pixel-btn secondary small" type="button">↻ 다시</button>
+                </div>
+
+                <div id="bubble-stage" class="game-stage-frame">
+                    <canvas id="gameCanvas" width="440" height="580"></canvas>
+                    <div id="stage-toast" class="stage-toast hidden">단계 클리어! +1000점</div>
+                </div>
+            </section>
+
+            <!-- 오른쪽: 게임 방법 + 행성 목록 -->
+            <aside class="game-side-col">
+                <div class="pixel-panel side-panel">
+                    <h2 class="side-panel-title">🎮 게임 방법</h2>
+                    <p class="how-to-box">
+                        • 마우스나 손가락으로 발사 방향을 정하고 클릭(터치)해 행성을 쏘세요.<br>
+                        • 벽에 튕겨서 빈틈을 노릴 수도 있습니다.<br>
+                        • 같은 행성 3개 이상이 붙으면 팡! 터지며, 떠 있는 행성도 함께 떨어집니다.
+                    </p>
+                </div>
+
+                <div class="pixel-panel side-panel">
+                    <h2 class="side-panel-title">🪐 태양계 행성</h2>
+                    <ul id="planet-legend" class="planet-guide-list"></ul>
+                </div>
+            </aside>
+        </div>
+    </main>
+
+    <!-- 공통 게임 종료 모달 -->
+    <div id="game-over-modal" class="space-modal hidden">
+        <div class="space-modal-card">
+            <h2 class="space-modal-title">게임 종료!</h2>
+            <p class="space-modal-score-label">최종 점수</p>
+            <p id="end-score" class="space-modal-score">0</p>
+            <div class="space-modal-actions">
+                <button id="restart-btn" class="pixel-btn" type="button">다시 하기</button>
+                <a href="../index.html" class="pixel-btn secondary">메인으로</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="../shared/planets.js"></script>
+    <script>
+        // 우주 별 배경 초기화
+        PlanetKit.initStarfield(75);
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreEl = document.getElementById('score');
+        const levelEl = document.getElementById('level');
+        const nextPreviewEl = document.getElementById('next-bubble-preview');
+        const nextNameEl = document.getElementById('next-bubble-name');
+        const stageToastEl = document.getElementById('stage-toast');
+        const gameOverModal = document.getElementById('game-over-modal');
+        const endScoreEl = document.getElementById('end-score');
+        const restartBtn = document.getElementById('restart-btn');
+        const topRestartBtn = document.getElementById('top-restart-btn');
+        const legendEl = document.getElementById('planet-legend');
+
+        // 고정 논리 해상도 (창 크기가 바뀌어도 게임이 초기화되지 않음)
+        const WIDTH = 440;
+        const HEIGHT = 580;
+        const ROWS = 11;
+        const COLS = 8;
+        const BUBBLE_RADIUS = WIDTH / COLS / 2; // 27.5px
+        const SHOOTER_X = WIDTH / 2;
+        const SHOOTER_Y = HEIGHT - BUBBLE_RADIUS * 1.9;
+
+        const PLANETS = PlanetKit.SOLAR_PLANETS;
+        const PLANET_IMAGES = PlanetKit.preloadPlanetImages(PLANETS);
+
+        let grid = [];
+        let particles = [];
+        let score = 0;
+        let level = 1;
+        let projectile = null;
+        let currentBubble = null;
+        let nextBubbleType = 0;
+        let angle = -Math.PI / 2;
+        let isGameOver = false;
+        let isTransitioning = false;
+        let frameId = null;
+
+        // 오른쪽 행성 목록 채우기
+        function buildLegend() {
+            legendEl.innerHTML = '';
+            PLANETS.forEach((planet, idx) => {
+                const li = document.createElement('li');
+                li.className = 'planet-guide-item';
+                li.innerHTML = `
+                    <div class="planet-guide-icon">${planet.createSvg('w-full h-full')}</div>
+                    <span class="planet-guide-name">${idx + 1}. ${planet.name}</span>
+                `;
+                legendEl.appendChild(li);
+            });
+        }
+
+        function updateNextPreview() {
+            const p = PLANETS[nextBubbleType];
+            nextPreviewEl.innerHTML = p.createSvg('w-full h-full');
+            nextNameEl.textContent = p.name;
+        }
+
+        function drawPlanet(x, y, r, type) {
+            ctx.save();
+            ctx.translate(x, y);
+            const img = PLANET_IMAGES[type];
+            const drawR = PLANETS[type].id === 'saturn' ? r * 1.18 : r * 1.08;
+
+            if (img && img.complete && img.naturalWidth > 0) {
+                ctx.drawImage(img, -drawR, -drawR, drawR * 2, drawR * 2);
+            } else {
+                ctx.beginPath();
+                ctx.arc(0, 0, r, 0, Math.PI * 2);
+                ctx.fillStyle = PLANETS[type].color;
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        class Bubble {
+            constructor(r, c, type) {
+                this.r = r;
+                this.c = c;
+                this.type = type;
+                this.x = (this.c * BUBBLE_RADIUS * 2) + BUBBLE_RADIUS + (this.r % 2) * BUBBLE_RADIUS;
+                this.y = (this.r * BUBBLE_RADIUS * Math.sqrt(3)) + BUBBLE_RADIUS;
+            }
+            draw() {
+                drawPlanet(this.x, this.y, BUBBLE_RADIUS, this.type);
+            }
+        }
+
+        class Projectile {
+            constructor(type, startX, startY) {
+                this.type = type;
+                this.x = startX;
+                this.y = startY;
+                this.vx = 0;
+                this.vy = 0;
+                this.radius = BUBBLE_RADIUS;
+                this.speed = 16;
+            }
+            fire(targetAngle) {
+                this.vx = Math.cos(targetAngle) * this.speed;
+                this.vy = Math.sin(targetAngle) * this.speed;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                if (this.x - this.radius <= 0) {
+                    this.x = this.radius;
+                    this.vx *= -1;
+                } else if (this.x + this.radius >= WIDTH) {
+                    this.x = WIDTH - this.radius;
+                    this.vx *= -1;
+                }
+            }
+            draw() {
+                drawPlanet(this.x, this.y, this.radius, this.type);
+            }
+        }
+
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.vx = (Math.random() - 0.5) * 9;
+                this.vy = (Math.random() - 0.5) * 9;
+                this.life = 1.0;
+                this.size = Math.random() * 5 + 3;
+                this.color = color;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.life -= 0.045;
+            }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, this.life);
+                ctx.fillStyle = this.color;
+                ctx.fillRect(this.x - this.size / 2, this.y - this.size / 2, this.size, this.size);
+                ctx.restore();
+            }
+        }
+
+        function createParticles(x, y, type) {
+            const color = PLANETS[type] ? PLANETS[type].particleColor : '#ffffff';
+            for (let i = 0; i < 10; i++) {
+                particles.push(new Particle(x, y, color));
+            }
+        }
+
+        function createGrid() {
+            grid = [];
+            for (let r = 0; r < ROWS; r++) {
+                grid[r] = new Array(COLS).fill(null);
+            }
+
+            // 초반 단계는 행성 종류를 5개에서 시작해 단계가 올라갈수록 최대 8개까지 확장
+            const activeKinds = Math.min(PLANETS.length, 5 + Math.floor((level - 1) / 2));
+            const getRandomType = () => Math.floor(Math.random() * activeKinds);
+            const patternType = (level - 1) % 5;
+
+            if (patternType === 0) {
+                for (let r = 0; r < 5; r++) {
+                    const maxC = (r % 2 === 0) ? COLS : COLS - 1;
+                    for (let c = 0; c < maxC; c++) {
+                        grid[r][c] = new Bubble(r, c, getRandomType());
+                    }
+                }
+            } else if (patternType === 1) {
+                for (let r = 0; r < 6; r++) {
+                    const maxC = (r % 2 === 0) ? COLS : COLS - 1;
+                    const startC = Math.floor(r / 2);
+                    const endC = maxC - Math.floor(r / 2);
+                    for (let c = startC; c < endC; c++) {
+                        grid[r][c] = new Bubble(r, c, getRandomType());
+                    }
+                }
+            } else if (patternType === 2) {
+                for (let r = 0; r < 6; r++) {
+                    const maxC = (r % 2 === 0) ? COLS : COLS - 1;
+                    for (let c = 0; c < maxC; c++) {
+                        if (r >= 2 && r <= 4 && c >= 2 && c <= 4) continue;
+                        grid[r][c] = new Bubble(r, c, getRandomType());
+                    }
+                }
+            } else if (patternType === 3) {
+                for (let r = 0; r < 6; r++) {
+                    const maxC = (r % 2 === 0) ? COLS : COLS - 1;
+                    for (let c = 0; c < maxC; c++) {
+                        const isCross = (c === Math.floor(r / 2)) || (c === maxC - 1 - Math.floor(r / 2)) || r === 0 || r === 5;
+                        if (isCross) grid[r][c] = new Bubble(r, c, getRandomType());
+                    }
+                }
+            } else {
+                for (let r = 0; r < 6; r++) {
+                    if (r % 2 !== 0) continue;
+                    for (let c = 0; c < COLS; c++) {
+                        grid[r][c] = new Bubble(r, c, getRandomType());
+                    }
+                }
+            }
+        }
+
+        function generateBubbleType() {
+            const existing = new Set();
+            for (let r = 0; r < ROWS; r++) {
+                const maxC = (r % 2 === 0) ? COLS : COLS - 1;
+                for (let c = 0; c < maxC; c++) {
+                    if (grid[r][c]) existing.add(grid[r][c].type);
+                }
+            }
+            if (existing.size > 0) {
+                const arr = Array.from(existing);
+                return arr[Math.floor(Math.random() * arr.length)];
+            }
+            return Math.floor(Math.random() * PLANETS.length);
+        }
+
+        function getNeighbors(r, c) {
+            const dirs = (r % 2 === 0)
+                ? [[-1, -1], [-1, 0], [0, -1], [0, 1], [1, -1], [1, 0]]
+                : [[-1, 0], [-1, 1], [0, -1], [0, 1], [1, 0], [1, 1]];
+
+            const list = [];
+            for (const [dr, dc] of dirs) {
+                const nr = r + dr;
+                const nc = c + dc;
+                if (nr >= 0 && nr < ROWS && nc >= 0) {
+                    const maxC = (nr % 2 === 0) ? COLS : COLS - 1;
+                    if (nc < maxC) list.push({ r: nr, c: nc });
+                }
+            }
+            return list;
+        }
+
+        function findMatches(startR, startC, type) {
+            const visited = new Set([`${startR},${startC}`]);
+            const queue = [{ r: startR, c: startC }];
+            const matches = [];
+
+            while (queue.length > 0) {
+                const curr = queue.pop();
+                matches.push(curr);
+                for (const nb of getNeighbors(curr.r, curr.c)) {
+                    const key = `${nb.r},${nb.c}`;
+                    if (!visited.has(key) && grid[nb.r][nb.c] && grid[nb.r][nb.c].type === type) {
+                        visited.add(key);
+                        queue.push(nb);
+                    }
+                }
+            }
+            return matches;
+        }
+
+        function removeFloatingBubbles() {
+            const visited = new Set();
+            const queue = [];
+
+            for (let c = 0; c < COLS; c++) {
+                if (grid[0][c]) {
+                    queue.push({ r: 0, c });
+                    visited.add(`0,${c}`);
+                }
+            }
+
+            while (queue.length > 0) {
+                const curr = queue.shift();
+                for (const nb of getNeighbors(curr.r, curr.c)) {
+                    const key = `${nb.r},${nb.c}`;
+                    if (!visited.has(key) && grid[nb.r][nb.c]) {
+                        visited.add(key);
+                        queue.push(nb);
+                    }
+                }
+            }
+
+            let dropped = 0;
+            for (let r = 0; r < ROWS; r++) {
+                const maxC = (r % 2 === 0) ? COLS : COLS - 1;
+                for (let c = 0; c < maxC; c++) {
+                    if (grid[r][c] && !visited.has(`${r},${c}`)) {
+                        const b = grid[r][c];
+                        createParticles(b.x, b.y, b.type);
+                        grid[r][c] = null;
+                        dropped++;
+                        score += 20;
+                    }
+                }
+            }
+            if (dropped > 0) scoreEl.textContent = score;
+        }
+
+        function checkLevelClear() {
+            for (let r = 0; r < ROWS; r++) {
+                const maxC = (r % 2 === 0) ? COLS : COLS - 1;
+                for (let c = 0; c < maxC; c++) {
+                    if (grid[r][c]) return false;
+                }
+            }
+
+            isTransitioning = true;
+            level += 1;
+            score += 1000;
+            levelEl.textContent = level;
+            scoreEl.textContent = score;
+
+            stageToastEl.textContent = `${level - 1}단계 클리어! +1000점`;
+            stageToastEl.classList.remove('hidden');
+
+            setTimeout(() => {
+                stageToastEl.classList.add('hidden');
+                createGrid();
+                currentBubble = new Projectile(generateBubbleType(), SHOOTER_X, SHOOTER_Y);
+                nextBubbleType = generateBubbleType();
+                updateNextPreview();
+                isTransitioning = false;
+            }, 900);
+
+            return true;
+        }
+
+        function snapToGrid() {
+            const p = projectile;
+            let closest = null;
+            let minDist = Infinity;
+
+            for (let r = 0; r < ROWS; r++) {
+                const maxC = (r % 2 === 0) ? COLS : COLS - 1;
+                for (let c = 0; c < maxC; c++) {
+                    if (!grid[r][c]) {
+                        const gx = (c * BUBBLE_RADIUS * 2) + BUBBLE_RADIUS + (r % 2) * BUBBLE_RADIUS;
+                        const gy = (r * BUBBLE_RADIUS * Math.sqrt(3)) + BUBBLE_RADIUS;
+                        const dist = Math.hypot(p.x - gx, p.y - gy);
+                        if (dist < minDist) {
+                            minDist = dist;
+                            closest = { r, c };
+                        }
+                    }
+                }
+            }
+
+            if (closest) {
+                grid[closest.r][closest.c] = new Bubble(closest.r, closest.c, p.type);
+                projectile = null;
+
+                const matches = findMatches(closest.r, closest.c, p.type);
+                if (matches.length >= 3) {
+                    for (const m of matches) {
+                        const b = grid[m.r][m.c];
+                        createParticles(b.x, b.y, b.type);
+                        grid[m.r][m.c] = null;
+                        score += 10;
+                    }
+                    scoreEl.textContent = score;
+                    removeFloatingBubbles();
+                    if (checkLevelClear()) return;
+                } else if (closest.r >= ROWS - 1) {
+                    endGame();
+                    return;
+                }
+
+                currentBubble = new Projectile(nextBubbleType, SHOOTER_X, SHOOTER_Y);
+                nextBubbleType = generateBubbleType();
+                updateNextPreview();
+            }
+        }
+
+        function checkCollision() {
+            if (!projectile) return;
+
+            if (projectile.y - projectile.radius <= 0) {
+                snapToGrid();
+                return;
+            }
+
+            for (let r = 0; r < ROWS; r++) {
+                const maxC = (r % 2 === 0) ? COLS : COLS - 1;
+                for (let c = 0; c < maxC; c++) {
+                    const b = grid[r][c];
+                    if (b) {
+                        const dist = Math.hypot(projectile.x - b.x, projectile.y - b.y);
+                        if (dist < BUBBLE_RADIUS * 1.72) {
+                            snapToGrid();
+                            return;
+                        }
+                    }
+                }
+            }
+        }
+
+        function endGame() {
+            isGameOver = true;
+            endScoreEl.textContent = score;
+            gameOverModal.classList.remove('hidden');
+        }
+
+        function update() {
+            if (isGameOver || isTransitioning) return;
+
+            if (projectile) {
+                projectile.update();
+                checkCollision();
+            }
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                particles[i].update();
+                if (particles[i].life <= 0) particles.splice(i, 1);
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, WIDTH, HEIGHT);
+
+            // 위험선 (마지막 줄 위치)
+            const deadlineY = (ROWS - 1) * BUBBLE_RADIUS * Math.sqrt(3) + BUBBLE_RADIUS;
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(0, deadlineY);
+            ctx.lineTo(WIDTH, deadlineY);
+            ctx.strokeStyle = 'rgba(248, 113, 113, 0.55)';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([8, 8]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = 'rgba(252, 165, 165, 0.8)';
+            ctx.font = '12px NeoDunggeunmo, monospace';
+            ctx.fillText('위험선', 10, deadlineY - 6);
+            ctx.restore();
+
+            // 발사 조준선
+            if (!projectile && !isGameOver && !isTransitioning && currentBubble) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(currentBubble.x, currentBubble.y);
+                ctx.lineTo(currentBubble.x + Math.cos(angle) * 520, currentBubble.y + Math.sin(angle) * 520);
+                ctx.strokeStyle = 'rgba(125, 211, 252, 0.25)';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([6, 8]);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 보드 위 행성들 그리기
+            for (let r = 0; r < ROWS; r++) {
+                const maxC = (r % 2 === 0) ? COLS : COLS - 1;
+                for (let c = 0; c < maxC; c++) {
+                    if (grid[r][c]) grid[r][c].draw();
+                }
+            }
+
+            // 발사대 받침
+            ctx.fillStyle = '#3b4b8a';
+            ctx.fillRect(SHOOTER_X - 28, HEIGHT - 16, 56, 16);
+            ctx.fillStyle = '#60a5fa';
+            ctx.fillRect(SHOOTER_X - 22, HEIGHT - 12, 44, 6);
+
+            // 날아가는 행성 또는 대기 행성
+            if (projectile) projectile.draw();
+            else if (currentBubble) currentBubble.draw();
+
+            // 조준 화살표
+            if (currentBubble && !projectile && !isTransitioning) {
+                ctx.save();
+                ctx.translate(currentBubble.x, currentBubble.y);
+                ctx.rotate(angle);
+                const arrowDist = BUBBLE_RADIUS + 10;
+                ctx.fillStyle = '#fde047';
+                ctx.beginPath();
+                ctx.moveTo(arrowDist, -7);
+                ctx.lineTo(arrowDist + 18, 0);
+                ctx.lineTo(arrowDist, 7);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+
+            particles.forEach(p => p.draw());
+        }
+
+        function gameLoop() {
+            update();
+            draw();
+            frameId = requestAnimationFrame(gameLoop);
+        }
+
+        function resetGame() {
+            score = 0;
+            level = 1;
+            isGameOver = false;
+            isTransitioning = false;
+            projectile = null;
+            particles = [];
+            angle = -Math.PI / 2;
+
+            scoreEl.textContent = '0';
+            levelEl.textContent = '1';
+            gameOverModal.classList.add('hidden');
+            stageToastEl.classList.add('hidden');
+
+            createGrid();
+            currentBubble = new Projectile(generateBubbleType(), SHOOTER_X, SHOOTER_Y);
+            nextBubbleType = generateBubbleType();
+            updateNextPreview();
+
+            if (frameId) cancelAnimationFrame(frameId);
+            gameLoop();
+        }
+
+        function updateAim(clientX, clientY) {
+            if (isGameOver || projectile || isTransitioning) return;
+            const rect = canvas.getBoundingClientRect();
+            const x = (clientX - rect.left) * (WIDTH / rect.width);
+            const y = (clientY - rect.top) * (HEIGHT / rect.height);
+            const newAngle = Math.atan2(y - SHOOTER_Y, x - SHOOTER_X);
+            if (newAngle < -0.18 && newAngle > -2.96) {
+                angle = newAngle;
+            }
+        }
+
+        function shoot() {
+            if (isGameOver || projectile || isTransitioning || !currentBubble) return;
+            projectile = currentBubble;
+            projectile.fire(angle);
+            currentBubble = null;
+        }
+
+        canvas.addEventListener('mousemove', (e) => updateAim(e.clientX, e.clientY));
+        canvas.addEventListener('mousedown', (e) => {
+            updateAim(e.clientX, e.clientY);
+            shoot();
+        });
+
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (e.touches.length > 0) updateAim(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: false });
+
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            if (e.touches.length > 0) updateAim(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: false });
+
+        canvas.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            shoot();
+        }, { passive: false });
+
+        restartBtn.addEventListener('click', resetGame);
+        topRestartBtn.addEventListener('click', resetGame);
+
+        buildLegend();
+        resetGame();
+    </script>
+</body>
+</html>

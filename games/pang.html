@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>행성 팡 - 태양계 행성 게임</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../shared/common.css">
+    <style>
+        .pang-main-col {
+            max-width: 500px;
+        }
+
+        .pang-board-wrap {
+            padding: 10px;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        #game-board {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 4px;
+            width: 100%;
+        }
+
+        .game-cell {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            position: relative;
+            cursor: pointer;
+            background: rgba(15, 23, 56, 0.72);
+            border: 1px solid rgba(59, 75, 138, 0.55);
+            transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+        }
+
+        .game-cell:hover {
+            border-color: var(--accent-cyan);
+            background: rgba(30, 46, 102, 0.85);
+        }
+
+        .game-cell.selected {
+            background: rgba(253, 224, 71, 0.25);
+            border: 2px solid var(--accent-yellow);
+            transform: scale(1.06);
+            z-index: 5;
+        }
+
+        .game-cell-content {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 6%;
+        }
+
+        .game-cell-content svg {
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        @keyframes pop {
+            0% { transform: scale(1); filter: brightness(1); }
+            45% { transform: scale(1.28); filter: brightness(1.8); opacity: 1; }
+            100% { transform: scale(0); opacity: 0; }
+        }
+        .pop {
+            animation: pop 0.28s ease-out forwards;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        .shake {
+            animation: shake 0.28s ease-in-out;
+        }
+
+        @keyframes hint-pulse {
+            0%, 100% { transform: scale(1); filter: drop-shadow(0 0 0 transparent); }
+            50% { transform: scale(1.14); filter: drop-shadow(0 0 8px #fde047); }
+        }
+        .hint-pulse {
+            animation: hint-pulse 0.75s ease-in-out infinite;
+        }
+
+        .particle {
+            position: fixed;
+            pointer-events: none;
+            z-index: 55;
+        }
+
+        @keyframes particle-fly {
+            0% { transform: translate(-50%, -50%) translate(0, 0) scale(1); opacity: 1; }
+            100% { transform: translate(-50%, -50%) translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+        }
+
+        .mission-title {
+            margin: 0 0 0.35rem;
+            font-size: 0.95rem;
+            color: var(--accent-cyan);
+        }
+
+        .mission-desc {
+            margin: 0;
+            font-size: 0.84rem;
+            line-height: 1.5;
+            color: #cbd5e1;
+        }
+
+        .commentary-box {
+            margin-bottom: 1.2rem;
+            padding: 0.85rem;
+            background: rgba(23, 32, 74, 0.8);
+            border: 2px solid var(--accent-purple);
+            text-align: center;
+        }
+
+        .commentary-label {
+            margin: 0 0 0.35rem;
+            font-size: 0.78rem;
+            color: var(--accent-purple);
+        }
+
+        .commentary-text {
+            margin: 0;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            color: #e2e8f0;
+        }
+
+        .reshuffle-toast {
+            position: fixed;
+            top: 84px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 0.65rem 1.25rem;
+            background: rgba(37, 99, 235, 0.95);
+            border: 2px solid var(--accent-yellow);
+            color: #ffffff;
+            font-size: 0.95rem;
+            z-index: 50;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+        }
+
+        .reshuffle-toast.hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- 반짝이는 우주 별 배경 -->
+    <div id="starfield"></div>
+
+    <!-- 공통 상단 내비게이션 바 -->
+    <nav class="top-nav" aria-label="메인 메뉴">
+        <div class="top-nav-inner">
+            <a href="../index.html" class="brand-link">🪐 태양계 행성 게임</a>
+            <div class="nav-links">
+                <a href="../index.html" class="nav-btn">🏠 메인</a>
+                <a href="./merge.html" class="nav-btn">🪐 행성 합치기</a>
+                <a href="./bubble.html" class="nav-btn">🫧 행성 버블</a>
+                <a href="./pang.html" class="nav-btn active">💥 행성 팡</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="page-shell">
+        <!-- 공통 게임 헤더 -->
+        <header class="game-header">
+            <h1 class="game-title">💥 행성 팡</h1>
+            <p class="game-subtitle">60초 안에 이웃한 두 행성을 바꿔 3개 이상 나란히 맞추세요!</p>
+        </header>
+
+        <div class="game-layout">
+            <!-- 왼쪽: 점수판 + 8x8 퍼즐 보드 -->
+            <section class="game-main-col pang-main-col">
+                <div class="pixel-panel hud-bar">
+                    <div class="hud-stat">
+                        <span class="hud-label">점수</span>
+                        <span id="score" class="hud-value accent-yellow">0</span>
+                    </div>
+
+                    <div class="hud-stat">
+                        <span class="hud-label">남은 시간</span>
+                        <span id="time" class="hud-value accent-red">60초</span>
+                    </div>
+
+                    <button id="top-restart-btn" class="pixel-btn secondary small" type="button">↻ 다시</button>
+                </div>
+
+                <div class="game-stage-frame pang-board-wrap">
+                    <div id="game-board"></div>
+                </div>
+            </section>
+
+            <!-- 오른쪽: 우주 임무 + 게임 방법 + 태양계 행성 목록 -->
+            <aside class="game-side-col">
+                <div class="pixel-panel side-panel">
+                    <h2 class="side-panel-title">🚀 오늘의 우주 임무</h2>
+                    <div id="mission-content"></div>
+                </div>
+
+                <div class="pixel-panel side-panel">
+                    <h2 class="side-panel-title">🎮 게임 방법</h2>
+                    <p class="how-to-box">
+                        • 상하좌우로 붙어 있는 두 행성을 차례로 눌러 자리를 바꾸세요.<br>
+                        • 같은 행성이 3개 이상 일렬로 모이면 팡! 터지며 점수를 얻습니다.<br>
+                        • 5초 동안 움직이지 않으면 힌트 행성이 반짝입니다.
+                    </p>
+                </div>
+
+                <div class="pixel-panel side-panel">
+                    <h2 class="side-panel-title">🪐 태양계 행성</h2>
+                    <ul id="planet-legend" class="planet-guide-list"></ul>
+                </div>
+            </aside>
+        </div>
+    </main>
+
+    <!-- 공통 게임 종료 모달 -->
+    <div id="modal" class="space-modal hidden">
+        <div class="space-modal-card">
+            <h2 class="space-modal-title">게임 종료!</h2>
+            <p class="space-modal-score-label">최종 점수</p>
+            <p id="modal-score" class="space-modal-score">0</p>
+            <div class="commentary-box">
+                <p class="commentary-label">👾 외계인 사령관의 한마디</p>
+                <p id="commentary-text" class="commentary-text"></p>
+            </div>
+            <div class="space-modal-actions">
+                <button id="restart-button" class="pixel-btn" type="button">다시 하기</button>
+                <a href="../index.html" class="pixel-btn secondary">메인으로</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 보드 재배열 알림 -->
+    <div id="toast" class="reshuffle-toast hidden">🔄 맞출 수 있는 행성이 없어 보드를 새로 섞습니다!</div>
+
+    <script src="../shared/planets.js"></script>
+    <script>
+        // 우주 별 배경 초기화
+        PlanetKit.initStarfield(75);
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const GRID_SIZE = 8;
+            const GAME_TIME_SECONDS = 60;
+            const ANIMATION_DELAY = 280;
+            const HINT_DELAY_MS = 5000;
+
+            const PLANET_DATA = PlanetKit.SOLAR_PLANETS;
+            const PLANET_COUNT = PLANET_DATA.length;
+
+            // 외부 API 키 없이 안전하게 즐기는 자체 우주 임무 목록
+            const SPACE_MISSIONS = [
+                { title: '태양계 질서 회복 작전', desc: '흩어진 8개 행성을 3개씩 정렬해 은하계에 평화를 되찾으세요!' },
+                { title: '토성 고리 수호 임무', desc: '빠른 연쇄 폭발로 소행성 충돌을 막고 최고 기록을 세우세요!' },
+                { title: '목성 대적점 탐사', desc: '60초 동안 최대한 많은 행성을 맞춰 탐사 에너지를 모으세요!' },
+                { title: '해왕성 폭풍 돌파 작전', desc: '집중력을 발휘해 4개 이상 한 번에 터뜨려 보너스 점수를 노리세요!' },
+                { title: '은하수 별빛 축제', desc: '우주 비행사가 되어 8개 행성을 아름답게 정렬해 보세요!' }
+            ];
+
+            // 점수대별 외계인 사령관 한마디 (API 호출 없음)
+            const COMMENTARY_POOL = {
+                low: [
+                    '지구인, 워밍업은 끝났는가? 한 번 더 도전해 보게!',
+                    '우주 조종 면허를 갓 딴 솜씨로군! 다음엔 더 잘할 수 있을 거야.',
+                    '행성들이 아직 낯선가 보군. 도감을 보고 다시 도전하라!'
+                ],
+                mid: [
+                    '오호, 꽤 쓸만한 우주 항해사 실력을 갖추었군!',
+                    '지구인치고는 눈썰미가 제법이군... 인정해 주지!',
+                    '태양계 정렬 실력이 수준급이야! 3,000점에도 도전해 보게!'
+                ],
+                high: [
+                    '믿을 수 없어! 은하계 최고의 행성 퍼즐 마스터로 임명한다!',
+                    '우리 우주 함대의 사령관 자리를 내어 주어야겠군! 대단해!',
+                    '완벽한 연쇄 콤보였어! 태양계 전체가 감탄하고 있다!'
+                ]
+            };
+
+            const gameBoardEl = document.getElementById('game-board');
+            const scoreEl = document.getElementById('score');
+            const timeEl = document.getElementById('time');
+            const legendEl = document.getElementById('planet-legend');
+            const missionContentEl = document.getElementById('mission-content');
+            const modalEl = document.getElementById('modal');
+            const modalScoreEl = document.getElementById('modal-score');
+            const commentaryTextEl = document.getElementById('commentary-text');
+            const restartButton = document.getElementById('restart-button');
+            const topRestartBtn = document.getElementById('top-restart-btn');
+            const toastEl = document.getElementById('toast');
+
+            let grid = [];
+            let cells = [];
+            let score = 0;
+            let timeLeft = GAME_TIME_SECONDS;
+            let timerId = null;
+            let hintTimerId = null;
+            let selectedCell = null;
+            let isProcessing = false;
+
+            function pickRandom(list) {
+                return list[Math.floor(Math.random() * list.length)];
+            }
+
+            function renderMission() {
+                const mission = pickRandom(SPACE_MISSIONS);
+                missionContentEl.innerHTML = `
+                    <p class="mission-title">★ ${mission.title}</p>
+                    <p class="mission-desc">${mission.desc}</p>
+                `;
+            }
+
+            function getCommentary(finalScore) {
+                if (finalScore < 1000) return pickRandom(COMMENTARY_POOL.low);
+                if (finalScore < 3000) return pickRandom(COMMENTARY_POOL.mid);
+                return pickRandom(COMMENTARY_POOL.high);
+            }
+
+            function createLegend() {
+                legendEl.innerHTML = '';
+                PLANET_DATA.forEach((planet, idx) => {
+                    const li = document.createElement('li');
+                    li.className = 'planet-guide-item';
+                    li.innerHTML = `
+                        <div class="planet-guide-icon">${planet.createSvg('w-full h-full')}</div>
+                        <span class="planet-guide-name">${idx + 1}. ${planet.name}</span>
+                    `;
+                    legendEl.appendChild(li);
+                });
+            }
+
+            function getRandomPlanetType(r, c, currentRow, currentGrid) {
+                let type;
+                do {
+                    type = Math.floor(Math.random() * PLANET_COUNT);
+                } while (
+                    (c >= 2 && currentRow[c - 1] === type && currentRow[c - 2] === type) ||
+                    (r >= 2 && currentGrid[r - 1][c] === type && currentGrid[r - 2][c] === type)
+                );
+                return type;
+            }
+
+            function createGrid() {
+                const newGrid = [];
+                cells = [];
+                gameBoardEl.innerHTML = '';
+
+                for (let r = 0; r < GRID_SIZE; r++) {
+                    const row = [];
+                    const cellRow = [];
+                    for (let c = 0; c < GRID_SIZE; c++) {
+                        const planetType = getRandomPlanetType(r, c, row, newGrid);
+                        row.push(planetType);
+
+                        const cell = document.createElement('div');
+                        cell.className = 'game-cell';
+                        cell.dataset.row = r;
+                        cell.dataset.col = c;
+
+                        const content = document.createElement('div');
+                        content.className = 'game-cell-content';
+                        content.innerHTML = PLANET_DATA[planetType].createSvg();
+
+                        cell.appendChild(content);
+                        cell.addEventListener('click', onCellClick);
+
+                        gameBoardEl.appendChild(cell);
+                        cellRow.push(cell);
+                    }
+                    newGrid.push(row);
+                    cells.push(cellRow);
+                }
+                grid = newGrid;
+            }
+
+            function startTimer() {
+                if (timerId) clearInterval(timerId);
+                timerId = setInterval(() => {
+                    timeLeft -= 1;
+                    timeEl.textContent = `${timeLeft}초`;
+                    if (timeLeft <= 0) {
+                        endGame();
+                    }
+                }, 1000);
+            }
+
+            function endGame() {
+                if (timerId) clearInterval(timerId);
+                clearHintTimer();
+                isProcessing = true;
+                modalScoreEl.textContent = score;
+                commentaryTextEl.textContent = `"${getCommentary(score)}"`;
+                modalEl.classList.remove('hidden');
+            }
+
+            function onCellClick(e) {
+                if (isProcessing) return;
+
+                clearHintTimer();
+                clearExistingHintEffects();
+
+                const el = e.currentTarget;
+                const row = parseInt(el.dataset.row, 10);
+                const col = parseInt(el.dataset.col, 10);
+
+                if (!selectedCell) {
+                    selectedCell = { row, col, el };
+                    el.classList.add('selected');
+                } else {
+                    const { row: r1, col: c1, el: el1 } = selectedCell;
+                    el1.classList.remove('selected');
+
+                    if (r1 === row && c1 === col) {
+                        selectedCell = null;
+                        startHintTimer();
+                        return;
+                    }
+
+                    if (areAdjacent(r1, c1, row, col)) {
+                        swapAndProcess(r1, c1, el1, row, col, el);
+                    } else {
+                        selectedCell = { row, col, el };
+                        el.classList.add('selected');
+                    }
+                }
+            }
+
+            function areAdjacent(r1, c1, r2, c2) {
+                return (Math.abs(r1 - r2) === 1 && c1 === c2) || (r1 === r2 && Math.abs(c1 - c2) === 1);
+            }
+
+            function swapGridData(r1, c1, r2, c2) {
+                const temp = grid[r1][c1];
+                grid[r1][c1] = grid[r2][c2];
+                grid[r2][c2] = temp;
+            }
+
+            function swapDOMContent(c1, c2) {
+                const tempHTML = c1.innerHTML;
+                c1.innerHTML = c2.innerHTML;
+                c2.innerHTML = tempHTML;
+            }
+
+            async function swapAndProcess(r1, c1, el1, r2, c2, el2) {
+                isProcessing = true;
+                selectedCell = null;
+
+                const content1 = el1.querySelector('.game-cell-content');
+                const content2 = el2.querySelector('.game-cell-content');
+
+                swapGridData(r1, c1, r2, c2);
+                swapDOMContent(content1, content2);
+
+                const matches = findMatches();
+                if (matches.size > 0) {
+                    await processMatchesLoop(matches);
+                } else {
+                    await delay(ANIMATION_DELAY / 2);
+                    swapGridData(r1, c1, r2, c2);
+                    swapDOMContent(content1, content2);
+                    el1.classList.add('shake');
+                    el2.classList.add('shake');
+                    await delay(ANIMATION_DELAY);
+                    el1.classList.remove('shake');
+                    el2.classList.remove('shake');
+                }
+
+                if (timeLeft <= 0) return;
+                isProcessing = false;
+
+                if (findPossibleMove() === null) {
+                    reshuffleBoard();
+                } else {
+                    startHintTimer();
+                }
+            }
+
+            async function processMatchesLoop(initialMatches) {
+                let matches = initialMatches;
+                while (matches.size > 0) {
+                    updateScore(matches.size);
+                    await clearMatches(matches);
+                    await shiftPlanetsDown();
+                    await refillGrid();
+                    matches = findMatches();
+                }
+            }
+
+            function findMatches() {
+                const matches = new Set();
+
+                for (let r = 0; r < GRID_SIZE; r++) {
+                    for (let c = 0; c < GRID_SIZE - 2; c++) {
+                        if (grid[r][c] === -1) continue;
+                        if (grid[r][c] === grid[r][c + 1] && grid[r][c] === grid[r][c + 2]) {
+                            matches.add(`${r}-${c}`);
+                            matches.add(`${r}-${c + 1}`);
+                            matches.add(`${r}-${c + 2}`);
+                            for (let k = c + 3; k < GRID_SIZE && grid[r][k] === grid[r][c]; k++) {
+                                matches.add(`${r}-${k}`);
+                            }
+                        }
+                    }
+                }
+
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    for (let r = 0; r < GRID_SIZE - 2; r++) {
+                        if (grid[r][c] === -1) continue;
+                        if (grid[r][c] === grid[r + 1][c] && grid[r][c] === grid[r + 2][c]) {
+                            matches.add(`${r}-${c}`);
+                            matches.add(`${r + 1}-${c}`);
+                            matches.add(`${r + 2}-${c}`);
+                            for (let k = r + 3; k < GRID_SIZE && grid[k][c] === grid[r][c]; k++) {
+                                matches.add(`${k}-${c}`);
+                            }
+                        }
+                    }
+                }
+
+                return matches;
+            }
+
+            function updateScore(matchCount) {
+                const basePoints = 10;
+                const bonus = Math.max(0, matchCount - 3) * 5;
+                score += (basePoints + bonus) * matchCount;
+                scoreEl.textContent = score;
+            }
+
+            async function clearMatches(matches) {
+                const promises = [];
+                matches.forEach(key => {
+                    const [r, c] = key.split('-').map(Number);
+                    const planetIdx = grid[r][c];
+                    const contentEl = cells[r][c].querySelector('.game-cell-content');
+
+                    if (planetIdx !== -1) {
+                        const rect = contentEl.getBoundingClientRect();
+                        createExplosion(rect.left + rect.width / 2, rect.top + rect.height / 2, PLANET_DATA[planetIdx].particleColor);
+                    }
+
+                    grid[r][c] = -1;
+                    const svg = contentEl.querySelector('svg');
+                    if (svg) {
+                        svg.classList.add('pop');
+                        promises.push(delay(ANIMATION_DELAY));
+                    }
+                });
+
+                await Promise.all(promises);
+
+                matches.forEach(key => {
+                    const [r, c] = key.split('-').map(Number);
+                    cells[r][c].querySelector('.game-cell-content').innerHTML = '';
+                });
+            }
+
+            function createExplosion(x, y, color) {
+                for (let i = 0; i < 10; i++) {
+                    const particle = document.createElement('div');
+                    particle.className = 'particle';
+                    document.body.appendChild(particle);
+
+                    const angle = Math.random() * Math.PI * 2;
+                    const velocity = Math.random() * 55 + 30;
+                    const size = Math.random() * 5 + 4;
+
+                    particle.style.backgroundColor = color;
+                    particle.style.left = `${x}px`;
+                    particle.style.top = `${y}px`;
+                    particle.style.width = `${size}px`;
+                    particle.style.height = `${size}px`;
+                    particle.style.setProperty('--tx', `${Math.cos(angle) * velocity}px`);
+                    particle.style.setProperty('--ty', `${Math.sin(angle) * velocity}px`);
+                    particle.style.animation = 'particle-fly 0.55s ease-out forwards';
+
+                    setTimeout(() => particle.remove(), 550);
+                }
+            }
+
+            async function shiftPlanetsDown() {
+                const promises = [];
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    let emptyRow = GRID_SIZE - 1;
+                    for (let r = GRID_SIZE - 1; r >= 0; r--) {
+                        if (grid[r][c] !== -1) {
+                            if (emptyRow !== r) {
+                                grid[emptyRow][c] = grid[r][c];
+                                grid[r][c] = -1;
+
+                                const sourceContent = cells[r][c].querySelector('.game-cell-content');
+                                const targetContent = cells[emptyRow][c].querySelector('.game-cell-content');
+                                const svg = sourceContent.querySelector('svg');
+
+                                if (svg) {
+                                    const distance = (emptyRow - r) * cells[0][0].offsetHeight;
+                                    svg.style.transition = 'transform 0.25s ease-in';
+                                    svg.style.transform = `translateY(${distance}px)`;
+
+                                    promises.push(
+                                        delay(ANIMATION_DELAY).then(() => {
+                                            targetContent.innerHTML = sourceContent.innerHTML;
+                                            sourceContent.innerHTML = '';
+                                            const moved = targetContent.querySelector('svg');
+                                            if (moved) {
+                                                moved.style.transition = '';
+                                                moved.style.transform = '';
+                                            }
+                                        })
+                                    );
+                                }
+                            }
+                            emptyRow -= 1;
+                        }
+                    }
+                }
+                await Promise.all(promises);
+            }
+
+            async function refillGrid() {
+                const promises = [];
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    let count = 0;
+                    for (let r = GRID_SIZE - 1; r >= 0; r--) {
+                        if (grid[r][c] === -1) {
+                            const newType = Math.floor(Math.random() * PLANET_COUNT);
+                            grid[r][c] = newType;
+
+                            const content = cells[r][c].querySelector('.game-cell-content');
+                            content.innerHTML = PLANET_DATA[newType].createSvg();
+                            const svg = content.querySelector('svg');
+
+                            svg.style.transform = `translateY(${-(count * 90 + 90)}%)`;
+                            svg.style.opacity = '0';
+
+                            promises.push(
+                                delay(count * 40 + 40).then(() => {
+                                    svg.style.transition = 'transform 0.35s ease-out, opacity 0.35s ease-out';
+                                    svg.style.transform = 'translateY(0)';
+                                    svg.style.opacity = '1';
+                                })
+                            );
+                            count += 1;
+                        }
+                    }
+                }
+                await Promise.all(promises);
+                await delay(ANIMATION_DELAY);
+            }
+
+            function delay(ms) {
+                return new Promise(resolve => setTimeout(resolve, ms));
+            }
+
+            function startHintTimer() {
+                clearHintTimer();
+                hintTimerId = setTimeout(showHint, HINT_DELAY_MS);
+            }
+
+            function clearHintTimer() {
+                if (hintTimerId) {
+                    clearTimeout(hintTimerId);
+                    hintTimerId = null;
+                }
+            }
+
+            function clearExistingHintEffects() {
+                document.querySelectorAll('.hint-pulse').forEach(el => el.classList.remove('hint-pulse'));
+            }
+
+            function showHint() {
+                clearExistingHintEffects();
+                const move = findPossibleMove();
+                if (move) {
+                    const svg1 = cells[move.r1][move.c1].querySelector('svg');
+                    const svg2 = cells[move.r2][move.c2].querySelector('svg');
+                    if (svg1) svg1.classList.add('hint-pulse');
+                    if (svg2) svg2.classList.add('hint-pulse');
+                } else {
+                    reshuffleBoard();
+                }
+            }
+
+            function checkMatchAt(r, c) {
+                const type = grid[r][c];
+                if (type === -1) return false;
+
+                let hCount = 1;
+                for (let i = c - 1; i >= 0 && grid[r][i] === type; i--) hCount++;
+                for (let i = c + 1; i < GRID_SIZE && grid[r][i] === type; i++) hCount++;
+                if (hCount >= 3) return true;
+
+                let vCount = 1;
+                for (let i = r - 1; i >= 0 && grid[i][c] === type; i--) vCount++;
+                for (let i = r + 1; i < GRID_SIZE && grid[i][c] === type; i++) vCount++;
+                return vCount >= 3;
+            }
+
+            function findPossibleMove() {
+                for (let r = 0; r < GRID_SIZE; r++) {
+                    for (let c = 0; c < GRID_SIZE; c++) {
+                        if (c < GRID_SIZE - 1) {
+                            swapGridData(r, c, r, c + 1);
+                            const ok = checkMatchAt(r, c) || checkMatchAt(r, c + 1);
+                            swapGridData(r, c, r, c + 1);
+                            if (ok) return { r1: r, c1: c, r2: r, c2: c + 1 };
+                        }
+                        if (r < GRID_SIZE - 1) {
+                            swapGridData(r, c, r + 1, c);
+                            const ok = checkMatchAt(r, c) || checkMatchAt(r + 1, c);
+                            swapGridData(r, c, r + 1, c);
+                            if (ok) return { r1: r, c1: c, r2: r + 1, c2: c };
+                        }
+                    }
+                }
+                return null;
+            }
+
+            async function reshuffleBoard(useAnimation = true) {
+                isProcessing = true;
+                clearHintTimer();
+                clearExistingHintEffects();
+
+                if (useAnimation) {
+                    toastEl.classList.remove('hidden');
+                    await delay(900);
+                }
+
+                const newGrid = [];
+                for (let r = 0; r < GRID_SIZE; r++) {
+                    const row = [];
+                    for (let c = 0; c < GRID_SIZE; c++) {
+                        row.push(getRandomPlanetType(r, c, row, newGrid));
+                    }
+                    newGrid.push(row);
+                }
+                grid = newGrid;
+
+                for (let r = 0; r < GRID_SIZE; r++) {
+                    for (let c = 0; c < GRID_SIZE; c++) {
+                        cells[r][c].querySelector('.game-cell-content').innerHTML = PLANET_DATA[grid[r][c]].createSvg();
+                    }
+                }
+
+                if (useAnimation) toastEl.classList.add('hidden');
+
+                if (findPossibleMove() === null) {
+                    await reshuffleBoard(false);
+                } else {
+                    isProcessing = false;
+                    startHintTimer();
+                }
+            }
+
+            function initGame() {
+                score = 0;
+                timeLeft = GAME_TIME_SECONDS;
+                isProcessing = false;
+                selectedCell = null;
+                if (timerId) clearInterval(timerId);
+                clearHintTimer();
+                toastEl.classList.add('hidden');
+
+                scoreEl.textContent = '0';
+                timeEl.textContent = `${timeLeft}초`;
+                modalEl.classList.add('hidden');
+
+                renderMission();
+                createLegend();
+                createGrid();
+
+                if (findPossibleMove() === null) {
+                    reshuffleBoard(false);
+                }
+                startTimer();
+                startHintTimer();
+            }
+
+            restartButton.addEventListener('click', initGame);
+            topRestartBtn.addEventListener('click', initGame);
+
+            initGame();
+        });
+    </script>
+</body>
+</html>

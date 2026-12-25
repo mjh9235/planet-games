@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>태양계 행성 게임 오락실</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./shared/common.css">
+    <style>
+        .hero-box {
+            text-align: center;
+            padding: 2rem 1.25rem;
+            margin-bottom: 1.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero-badge {
+            display: inline-block;
+            padding: 0.3rem 0.75rem;
+            margin-bottom: 0.85rem;
+            font-size: 0.82rem;
+            color: var(--accent-yellow);
+            background: rgba(30, 41, 99, 0.9);
+            border: 2px solid var(--accent-yellow);
+        }
+
+        .hero-title {
+            margin: 0 0 0.65rem;
+            font-size: clamp(1.85rem, 4.6vw, 2.8rem);
+            color: var(--accent-cyan);
+            text-shadow: 3px 3px 0 #0f172a, 0 0 20px rgba(56, 189, 248, 0.5);
+        }
+
+        .hero-desc {
+            margin: 0 auto;
+            max-width: 600px;
+            font-size: 1rem;
+            line-height: 1.65;
+            color: #cbd5e1;
+        }
+
+        .section-heading {
+            margin: 0 0 0.9rem;
+            font-size: 1.25rem;
+            color: var(--accent-yellow);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .game-cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+            gap: 1.1rem;
+            margin-bottom: 2rem;
+        }
+
+        .game-card {
+            display: flex;
+            flex-direction: column;
+            padding: 1.3rem 1.15rem;
+            transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+        }
+
+        .game-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--accent-cyan);
+            box-shadow: 0 12px 28px rgba(56, 189, 248, 0.25);
+        }
+
+        .game-card-visual {
+            height: 108px;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            background: radial-gradient(circle at center, rgba(30, 58, 138, 0.45) 0%, rgba(7, 10, 30, 0.85) 100%);
+            border: 2px solid rgba(96, 165, 250, 0.35);
+        }
+
+        .preview-planet {
+            width: 52px;
+            height: 52px;
+            animation: floatPlanet 3.2s infinite ease-in-out;
+        }
+
+        .preview-planet.small {
+            width: 36px;
+            height: 36px;
+            animation-delay: 0.6s;
+        }
+
+        .preview-planet.large {
+            width: 64px;
+            height: 64px;
+            animation-delay: 1.1s;
+        }
+
+        @keyframes floatPlanet {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+
+        .game-card-tag {
+            display: inline-block;
+            align-self: flex-start;
+            padding: 0.2rem 0.55rem;
+            margin-bottom: 0.55rem;
+            font-size: 0.78rem;
+            color: var(--accent-cyan);
+            background: rgba(14, 116, 144, 0.28);
+            border: 1px solid rgba(56, 189, 248, 0.5);
+        }
+
+        .game-card-title {
+            margin: 0 0 0.5rem;
+            font-size: 1.35rem;
+            color: #ffffff;
+        }
+
+        .game-card-desc {
+            margin: 0 0 1.2rem;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            color: var(--text-muted);
+            flex: 1;
+        }
+
+        .planet-atlas-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+            gap: 0.8rem;
+        }
+
+        .atlas-card {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.8rem;
+            background: rgba(13, 18, 44, 0.85);
+            border: 2px solid var(--panel-border);
+        }
+
+        .atlas-icon {
+            width: 54px;
+            height: 54px;
+            flex-shrink: 0;
+        }
+
+        .atlas-name {
+            font-size: 1.05rem;
+            color: var(--accent-yellow);
+            margin-bottom: 0.25rem;
+        }
+
+        .atlas-desc {
+            font-size: 0.8rem;
+            line-height: 1.45;
+            color: #cbd5e1;
+        }
+
+        .site-footer {
+            margin-top: 2rem;
+            text-align: center;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+    <!-- 반짝이는 우주 별 배경 -->
+    <div id="starfield"></div>
+
+    <!-- 공통 상단 내비게이션 바 -->
+    <nav class="top-nav" aria-label="메인 메뉴">
+        <div class="top-nav-inner">
+            <a href="./index.html" class="brand-link">🪐 태양계 행성 게임</a>
+            <div class="nav-links">
+                <a href="./index.html" class="nav-btn active">🏠 메인</a>
+                <a href="./games/merge.html" class="nav-btn">🪐 행성 합치기</a>
+                <a href="./games/bubble.html" class="nav-btn">🫧 행성 버블</a>
+                <a href="./games/pang.html" class="nav-btn">💥 행성 팡</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="page-shell">
+        <!-- 상단 소개 영역 -->
+        <section class="pixel-panel hero-box">
+            <div class="hero-badge">★ 우주 픽셀 아케이드 ★</div>
+            <h1 class="hero-title">태양계 행성 게임</h1>
+            <p class="hero-desc">
+                실제 태양계 행성들의 모습을 보며 즐기는 3가지 우주 퍼즐 게임!<br>
+                아래에서 원하는 게임을 골라 바로 시작해 보세요.
+            </p>
+        </section>
+
+        <!-- 3개 게임 선택 카드 -->
+        <h2 class="section-heading">🎮 게임 선택</h2>
+        <section class="game-cards-grid">
+            <!-- 게임 1: 행성 합치기 -->
+            <article class="pixel-panel game-card">
+                <div class="game-card-visual" id="preview-merge"></div>
+                <span class="game-card-tag">물리 합치기 퍼즐</span>
+                <h3 class="game-card-title">행성 합치기</h3>
+                <p class="game-card-desc">
+                    같은 행성을 떨어뜨려 더 큰 행성으로 합쳐 보세요! 수성부터 가장 큰 목성까지 도전할 수 있어요.
+                </p>
+                <a href="./games/merge.html" class="pixel-btn">▶ 게임 시작</a>
+            </article>
+
+            <!-- 게임 2: 행성 버블 -->
+            <article class="pixel-panel game-card">
+                <div class="game-card-visual" id="preview-bubble"></div>
+                <span class="game-card-tag">우주 슈팅 퍼즐</span>
+                <h3 class="game-card-title">행성 버블</h3>
+                <p class="game-card-desc">
+                    발사 각도를 조준해 같은 행성 3개 이상을 맞춰 터뜨리세요! 모든 행성을 지우면 다음 단계로 이동합니다.
+                </p>
+                <a href="./games/bubble.html" class="pixel-btn">▶ 게임 시작</a>
+            </article>
+
+            <!-- 게임 3: 행성 팡 -->
+            <article class="pixel-panel game-card">
+                <div class="game-card-visual" id="preview-pang"></div>
+                <span class="game-card-tag">60초 3-매치 퍼즐</span>
+                <h3 class="game-card-title">행성 팡</h3>
+                <p class="game-card-desc">
+                    제한 시간 60초 안에 이웃한 두 행성을 바꿔 3개 이상 나란히 맞추세요! 연쇄 폭발로 최고 점수에 도전해요.
+                </p>
+                <a href="./games/pang.html" class="pixel-btn">▶ 게임 시작</a>
+            </article>
+        </section>
+
+        <!-- 태양계 8개 행성 도감 -->
+        <h2 class="section-heading">🔭 태양계 행성 도감</h2>
+        <section class="planet-atlas-grid" id="planet-atlas"></section>
+
+        <footer class="site-footer">
+            ✨ 수성 · 금성 · 지구 · 화성 · 목성 · 토성 · 천왕성 · 해왕성 ✨
+        </footer>
+    </main>
+
+    <script src="./shared/planets.js"></script>
+    <script>
+        // 우주 별 배경 초기화
+        PlanetKit.initStarfield(85);
+
+        const planets = PlanetKit.SOLAR_PLANETS;
+        const byId = (id) => planets.find(p => p.id === id);
+
+        // 게임 카드별 행성 미리보기 채우기
+        document.getElementById('preview-merge').innerHTML = `
+            <div class="preview-planet small">${byId('mercury').createSvg('w-full h-full')}</div>
+            <span style="color:#fde047; font-size:1.1rem;">→</span>
+            <div class="preview-planet">${byId('earth').createSvg('w-full h-full')}</div>
+            <span style="color:#fde047; font-size:1.1rem;">→</span>
+            <div class="preview-planet large">${byId('jupiter').createSvg('w-full h-full')}</div>
+        `;
+
+        document.getElementById('preview-bubble').innerHTML = `
+            <div class="preview-planet">${byId('saturn').createSvg('w-full h-full')}</div>
+            <div class="preview-planet">${byId('mars').createSvg('w-full h-full')}</div>
+            <div class="preview-planet">${byId('neptune').createSvg('w-full h-full')}</div>
+        `;
+
+        document.getElementById('preview-pang').innerHTML = `
+            <div class="preview-planet">${byId('venus').createSvg('w-full h-full')}</div>
+            <div class="preview-planet">${byId('uranus').createSvg('w-full h-full')}</div>
+            <div class="preview-planet">${byId('earth').createSvg('w-full h-full')}</div>
+        `;
+
+        // 태양계 8개 행성 도감 카드 생성
+        const atlasEl = document.getElementById('planet-atlas');
+        planets.forEach((planet, idx) => {
+            const card = document.createElement('div');
+            card.className = 'atlas-card';
+            card.innerHTML = `
+                <div class="atlas-icon">${planet.createSvg('w-full h-full')}</div>
+                <div>
+                    <div class="atlas-name">${idx + 1}. ${planet.name}</div>
+                    <div class="atlas-desc">${planet.desc}</div>
+                </div>
+            `;
+            atlasEl.appendChild(card);
+        });
+    </script>
+</body>
+</html>

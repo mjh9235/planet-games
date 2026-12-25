@@ -1,0 +1,14 @@
+# 환경 변수 및 민감 정보 파일 (절대 GitHub에 올라가지 않도록 차단)
+.env
+.env.local
+.env.*.local
+*.key
+*.pem
+secrets.*
+
+# 운영체제 및 편집기 임시 파일
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/
