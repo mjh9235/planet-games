@@ -1098,3 +1098,145 @@ html, body {
 .quiz-continue-btn.hidden {
     display: none;
 }
+
+/* =========================================================
+   안 3: 게임 종료 시 퀴즈 복습 요약 & 아케이드 타격감 연출
+   ========================================================= */
+.quiz-review-box {
+    margin: 0.75rem 0 1.05rem;
+    padding: 0.8rem 0.9rem;
+    border-radius: 14px;
+    background: rgba(7, 10, 30, 0.62);
+    border: 1px solid rgba(125, 211, 252, 0.35);
+    text-align: left;
+}
+
+.quiz-review-box.hidden {
+    display: none;
+}
+
+.quiz-review-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35rem;
+    margin-bottom: 0.5rem;
+}
+
+.quiz-review-title {
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--accent-cyan);
+}
+
+.quiz-review-badge {
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 0.18rem 0.58rem;
+    border-radius: 999px;
+    color: #fde047;
+    background: rgba(253, 224, 71, 0.15);
+    border: 1px solid rgba(253, 224, 71, 0.45);
+}
+
+.quiz-review-perfect {
+    margin: 0;
+    font-size: 0.84rem;
+    line-height: 1.5;
+    color: #86efac;
+    font-weight: 600;
+}
+
+.quiz-review-sub {
+    margin: 0 0 0.4rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #fde047;
+}
+
+.quiz-review-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.48rem;
+}
+
+.quiz-review-item {
+    padding: 0.45rem 0.58rem;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(147, 197, 253, 0.18);
+}
+
+.quiz-review-q {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #f8fafc;
+    line-height: 1.4;
+    margin-bottom: 0.2rem;
+}
+
+.quiz-review-a {
+    font-size: 0.77rem;
+    color: #cbd5e1;
+    line-height: 1.45;
+}
+
+/* 경쾌한 보드 미세 흔들림 (스크린 셰이크) */
+@keyframes stageShakeAnim {
+    0%, 100% { transform: translate(0, 0); }
+    20% { transform: translate(-4px, 2px); }
+    40% { transform: translate(4px, -2px); }
+    60% { transform: translate(-3px, -1px); }
+    80% { transform: translate(3px, 1px); }
+}
+
+.stage-shake {
+    animation: stageShakeAnim 0.28s ease-out;
+}
+
+/* 퀴즈 정답 보상 플래시 */
+@keyframes stageFlashGoodAnim {
+    0% {
+        border-color: #4ade80;
+        box-shadow: 0 0 36px rgba(74, 222, 128, 0.8), inset 0 0 32px rgba(253, 224, 71, 0.35);
+    }
+    100% {
+        border-color: rgba(56, 189, 248, 0.56);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.52), 0 0 26px rgba(56, 189, 248, 0.2), inset 0 0 28px rgba(0, 0, 0, 0.68);
+    }
+}
+
+.stage-flash-good {
+    animation: stageFlashGoodAnim 0.45s ease-out;
+}
+
+/* 퀴즈 오답 페널티 플래시 */
+@keyframes stageFlashBadAnim {
+    0% {
+        border-color: #f87171;
+        box-shadow: 0 0 34px rgba(248, 113, 113, 0.82), inset 0 0 30px rgba(239, 68, 68, 0.36);
+    }
+    100% {
+        border-color: rgba(56, 189, 248, 0.56);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.52), 0 0 26px rgba(56, 189, 248, 0.2), inset 0 0 28px rgba(0, 0, 0, 0.68);
+    }
+}
+
+.stage-flash-bad {
+    animation: stageFlashBadAnim 0.42s ease-out;
+}
+
+/* 행성팡 마지막 10초 긴장감 카운트다운 펄스 */
+@keyframes timerUrgentPulseAnim {
+    0%, 100% { transform: scale(1); text-shadow: 2px 2px 0 #0f172a; }
+    50% { transform: scale(1.16); text-shadow: 0 0 14px rgba(248, 113, 113, 0.9), 2px 2px 0 #0f172a; }
+}
+
+.timer-urgent-pulse {
+    display: inline-block;
+    animation: timerUrgentPulseAnim 0.72s ease-in-out infinite;
+}

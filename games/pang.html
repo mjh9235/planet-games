@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../shared/common.css?v=13">
+    <link rel="stylesheet" href="../shared/common.css?v=14">
     <style>
         .pang-board-wrap {
             width: 100%;
@@ -569,6 +569,7 @@
             <p class="space-modal-score-label">현재 누적 점수</p>
             <p id="modal-score" class="space-modal-score">0</p>
             <p id="modal-best" class="space-modal-best">🏆 최고 기록: 0</p>
+            <div id="quiz-review-box" class="quiz-review-box hidden"></div>
             <div class="commentary-box">
                 <p class="commentary-label">👾 외계인 사령관의 한마디</p>
                 <p id="commentary-text" class="commentary-text"></p>
@@ -586,7 +587,7 @@
 
     <script src="../shared/planets.js?v=9"></script>
     <script src="../shared/game-fx.js?v=2"></script>
-    <script src="../shared/quiz-kit.js?v=1"></script>
+    <script src="../shared/quiz-kit.js?v=2"></script>
     <script>
         // 우주 별 배경 초기화
         PlanetKit.initStarfield(75);
@@ -785,6 +786,7 @@
                         timeLeft += 10;
                         timeEl.textContent = `${timeLeft}초`;
                         pangStageEl.classList.toggle('danger-alert', timeLeft <= 10 && timeLeft > 0);
+                        timeEl.classList.toggle('timer-urgent-pulse', timeLeft <= 10 && timeLeft > 0);
                         score += 300;
                         levelScore += 300;
                         scoreEl.textContent = score.toLocaleString();
@@ -792,6 +794,7 @@
                         GameFX.updateBest('pang', score, bestScoreEl);
                         updateMissionProgress(0, {}, false, 0);
                         showToastMessage('✨ 퀴즈 정답! 남은 시간 +10초 & +300점!', 2000);
+                        QuizKit.triggerStageEffect(pangStageEl, 'good');
                         setPaused(false);
                     },
                     onWrong: () => {
@@ -799,7 +802,9 @@
                         timeLeft = Math.max(1, timeLeft - 3);
                         timeEl.textContent = `${timeLeft}초`;
                         pangStageEl.classList.toggle('danger-alert', timeLeft <= 10 && timeLeft > 0);
+                        timeEl.classList.toggle('timer-urgent-pulse', timeLeft <= 10 && timeLeft > 0);
                         showToastMessage('⚠️ 오답 페널티! 남은 시간 -3초', 1800);
+                        QuizKit.triggerStageEffect(pangStageEl, 'bad');
                         setPaused(false);
                     }
                 });
@@ -1006,8 +1011,10 @@
                 timerId = setInterval(() => {
                     timeLeft -= 1;
                     timeEl.textContent = `${timeLeft}초`;
-                    // 남은 시간 10초 이하일 때 붉은 경보 테두리 활성화
-                    pangStageEl.classList.toggle('danger-alert', timeLeft <= 10 && timeLeft > 0);
+                    // 남은 시간 10초 이하일 때 붉은 경보 테두리 & 시계 숫자 펄스 활성화
+                    const isUrgent = timeLeft <= 10 && timeLeft > 0;
+                    pangStageEl.classList.toggle('danger-alert', isUrgent);
+                    timeEl.classList.toggle('timer-urgent-pulse', isUrgent);
                     if (timeLeft <= 0) {
                         endGame();
                     }
@@ -1021,6 +1028,7 @@
                 isPaused = false;
                 pauseOverlay.classList.add('hidden');
                 pangStageEl.classList.remove('danger-alert');
+                timeEl.classList.remove('timer-urgent-pulse');
 
                 const missionCleared = Boolean(currentMission && currentMission.completed);
                 GameFX.play(missionCleared ? 'clear' : 'gameover');
@@ -1057,6 +1065,7 @@
                     : `🏆 최고 기록: ${best.toLocaleString()}점`;
                 modalBestEl.classList.toggle('new-record', isNew && score > 0);
                 commentaryTextEl.textContent = `"${getCommentary(levelScore)}"`;
+                QuizKit.renderReviewBox(document.getElementById('quiz-review-box'), 3);
                 modalEl.classList.remove('hidden');
             }
 
@@ -1341,6 +1350,7 @@
                     }
                     if (bombTriggerCount > 0) {
                         GameFX.play('clear');
+                        QuizKit.triggerStageEffect(pangStageEl, 'shake');
                     } else {
                         GameFX.play(comboStep >= 2 ? 'combo' : 'pop');
                     }
@@ -1808,6 +1818,7 @@
 
                 levelScore = 0;
                 quizzesThisLevel = 0;
+                QuizKit.resetSession();
                 timeLeft = GAME_TIME_SECONDS;
                 isProcessing = false;
                 isGameStarted = false;
@@ -1825,6 +1836,7 @@
                 pauseOverlay.classList.add('hidden');
                 pauseBtn.textContent = '⏸';
                 pangStageEl.classList.remove('danger-alert');
+                timeEl.classList.remove('timer-urgent-pulse');
 
                 levelEl.textContent = `Lv.${level}`;
                 scoreEl.textContent = score.toLocaleString();

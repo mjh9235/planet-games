@@ -10,7 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
     <!-- Matter.js 물리 엔진 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
-    <link rel="stylesheet" href="../shared/common.css?v=13">
+    <link rel="stylesheet" href="../shared/common.css?v=14">
     <style>
         #game-container {
             width: 100%;
@@ -157,6 +157,7 @@
             <p class="space-modal-score-label">최종 점수</p>
             <p id="modal-score" class="space-modal-score">0</p>
             <p id="modal-best" class="space-modal-best">🏆 최고 기록: 0</p>
+            <div id="quiz-review-box" class="quiz-review-box hidden"></div>
             <div class="space-modal-actions">
                 <button id="restart-button" class="pixel-btn" type="button">다시 하기</button>
                 <a href="./bubble.html" class="pixel-btn secondary">🫧 행성 버블</a>
@@ -166,7 +167,7 @@
 
     <script src="../shared/planets.js?v=9"></script>
     <script src="../shared/game-fx.js?v=2"></script>
-    <script src="../shared/quiz-kit.js?v=1"></script>
+    <script src="../shared/quiz-kit.js?v=2"></script>
     <script>
         // 우주 별 배경 초기화
         PlanetKit.initStarfield(75);
@@ -274,6 +275,7 @@
                             : '✨ 퀴즈 보너스! +200',
                         '#4ade80'
                     );
+                    QuizKit.triggerStageEffect(container, 'good');
                     setPaused(false);
                 },
                 onWrong: () => {
@@ -290,6 +292,7 @@
                         '⚠️ 수성 추가 낙하!',
                         '#f87171'
                     );
+                    QuizKit.triggerStageEffect(container, 'bad');
                     setPaused(false);
                 }
             });
@@ -547,6 +550,11 @@
                     `${PLANET_DATA[nextLevel].name}! +${PLANET_DATA[nextLevel].score}`
                 );
 
+                // 대형 행성(토성·목성) 합체 시 경쾌한 화면 흔들림 연출
+                if (nextLevel >= 6) {
+                    QuizKit.triggerStageEffect(container, 'shake');
+                }
+
                 // 진화한 행성의 탄성에 비례해 과하지 않게 위로 톡! 튀어 오르는 연출
                 const popBoost = 0.006 + (PLANET_DATA[nextLevel].restitution * 0.008);
                 Body.applyForce(newPlanet, newPlanet.position, {
@@ -601,12 +609,14 @@
                 ? `🎉 새 최고 기록 달성! (${best.toLocaleString()}점)`
                 : `🏆 최고 기록: ${best.toLocaleString()}점`;
             modalBestEl.classList.toggle('new-record', isNew && score > 0);
+            QuizKit.renderReviewBox(document.getElementById('quiz-review-box'), 3);
             modalEl.classList.remove('hidden');
         }
 
         function initGame() {
             score = 0;
             mergeCount = 0;
+            QuizKit.resetSession();
             isDropping = false;
             isGameOver = false;
             isPaused = false;

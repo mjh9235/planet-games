@@ -376,6 +376,112 @@
     let isOpen = false;
     let activeHandlers = null;
 
+    // 현재 플레이 중인 한 판의 퀴즈 기록 (브라우저 저장소에 남기지 않고 메모리에서만 유지)
+    let sessionStats = {
+        total: 0,
+        correct: 0,
+        wrongItems: []
+    };
+
+    function resetSession() {
+        sessionStats = {
+            total: 0,
+            correct: 0,
+            wrongItems: []
+        };
+    }
+
+    function getSessionSummary() {
+        const rate = sessionStats.total > 0
+            ? Math.round((sessionStats.correct / sessionStats.total) * 100)
+            : 0;
+        return {
+            total: sessionStats.total,
+            correct: sessionStats.correct,
+            rate,
+            wrongItems: sessionStats.wrongItems.slice()
+        };
+    }
+
+    function renderReviewBox(containerEl, maxItems = 3) {
+        if (!containerEl) return;
+        const summary = getSessionSummary();
+        containerEl.innerHTML = '';
+
+        if (summary.total === 0) {
+            containerEl.classList.add('hidden');
+            return;
+        }
+
+        containerEl.classList.remove('hidden');
+
+        const header = document.createElement('div');
+        header.className = 'quiz-review-header';
+
+        const title = document.createElement('span');
+        title.className = 'quiz-review-title';
+        title.textContent = '🧠 이번 판 퀴즈 결과';
+
+        const badge = document.createElement('span');
+        badge.className = 'quiz-review-badge';
+        badge.textContent = `${summary.correct} / ${summary.total} 정답 (${summary.rate}%)`;
+
+        header.appendChild(title);
+        header.appendChild(badge);
+        containerEl.appendChild(header);
+
+        if (summary.wrongItems.length === 0) {
+            const perfect = document.createElement('p');
+            perfect.className = 'quiz-review-perfect';
+            perfect.textContent = '🌟 이번 판 퀴즈를 모두 맞혔어요! 완벽한 태양계 탐험가입니다!';
+            containerEl.appendChild(perfect);
+            return;
+        }
+
+        const sub = document.createElement('p');
+        sub.className = 'quiz-review-sub';
+        sub.textContent = '💡 틀린 문제 1줄 복습';
+        containerEl.appendChild(sub);
+
+        const list = document.createElement('ul');
+        list.className = 'quiz-review-list';
+
+        summary.wrongItems.slice(0, maxItems).forEach(entry => {
+            const li = document.createElement('li');
+            li.className = 'quiz-review-item';
+
+            const qEl = document.createElement('div');
+            qEl.className = 'quiz-review-q';
+            qEl.textContent = `• Q. ${entry.q}`;
+
+            const aEl = document.createElement('div');
+            aEl.className = 'quiz-review-a';
+            aEl.textContent = `→ ${entry.explain}`;
+
+            li.appendChild(qEl);
+            li.appendChild(aEl);
+            list.appendChild(li);
+        });
+
+        containerEl.appendChild(list);
+    }
+
+    function triggerStageEffect(stageEl, kind) {
+        if (!stageEl) return;
+        const classMap = {
+            shake: 'stage-shake',
+            good: 'stage-flash-good',
+            bad: 'stage-flash-bad'
+        };
+        const cls = classMap[kind];
+        if (!cls) return;
+
+        stageEl.classList.remove(cls);
+        void stageEl.offsetWidth;
+        stageEl.classList.add(cls);
+        setTimeout(() => stageEl.classList.remove(cls), 460);
+    }
+
     function ensureQuizModal() {
         if (modalEl) return modalEl;
 
@@ -464,6 +570,17 @@
                 answered = true;
                 isCorrect = idx === item.answer;
 
+                sessionStats.total += 1;
+                if (isCorrect) {
+                    sessionStats.correct += 1;
+                } else {
+                    sessionStats.wrongItems.push({
+                        q: item.q,
+                        answerText: item.choices[item.answer],
+                        explain: item.explain
+                    });
+                }
+
                 const allBtns = choicesEl.querySelectorAll('.quiz-choice-btn');
                 allBtns.forEach((b, bIdx) => {
                     b.disabled = true;
@@ -510,6 +627,10 @@
         setLevel,
         getLevelInfo,
         openQuiz,
-        isQuizOpen
+        isQuizOpen,
+        resetSession,
+        getSessionSummary,
+        renderReviewBox,
+        triggerStageEffect
     };
 })(window);

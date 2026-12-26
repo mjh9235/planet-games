@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../shared/common.css?v=13">
+    <link rel="stylesheet" href="../shared/common.css?v=14">
     <style>
         #bubble-stage {
             width: 100%;
@@ -167,6 +167,7 @@
             <p class="space-modal-score-label">최종 점수</p>
             <p id="end-score" class="space-modal-score">0</p>
             <p id="end-best" class="space-modal-best">🏆 최고 기록: 0</p>
+            <div id="quiz-review-box" class="quiz-review-box hidden"></div>
             <div class="space-modal-actions">
                 <button id="restart-btn" class="pixel-btn" type="button">다시 하기</button>
                 <a href="./pang.html" class="pixel-btn secondary">💥 행성팡</a>
@@ -176,7 +177,7 @@
 
     <script src="../shared/planets.js?v=9"></script>
     <script src="../shared/game-fx.js?v=2"></script>
-    <script src="../shared/quiz-kit.js?v=1"></script>
+    <script src="../shared/quiz-kit.js?v=2"></script>
     <script>
         // 우주 별 배경 초기화
         PlanetKit.initStarfield(75);
@@ -302,6 +303,7 @@
                         '💥 초신성 만능 버블! +200',
                         '#4ade80'
                     );
+                    QuizKit.triggerStageEffect(bubbleStageEl, 'good');
                     setPaused(false);
                 },
                 onWrong: () => {
@@ -316,6 +318,7 @@
                         added > 0 ? `⚠️ 행성 ${added}개 추가!` : '⚠️ 오답!',
                         '#f87171'
                     );
+                    QuizKit.triggerStageEffect(bubbleStageEl, 'bad');
                     setPaused(false);
                 }
             });
@@ -701,6 +704,7 @@
                     GameFX.popScore(scoreEl);
                     GameFX.updateBest('bubble', score, bestScoreEl);
                     GameFX.play('clear');
+                    QuizKit.triggerStageEffect(bubbleStageEl, 'shake');
 
                     const scaleX = bubbleStageEl.clientWidth / WIDTH;
                     const scaleY = bubbleStageEl.clientHeight / HEIGHT;
@@ -811,6 +815,7 @@
                 ? `🎉 새 최고 기록 달성! (${best.toLocaleString()}점)`
                 : `🏆 최고 기록: ${best.toLocaleString()}점`;
             endBestEl.classList.toggle('new-record', isNew && score > 0);
+            QuizKit.renderReviewBox(document.getElementById('quiz-review-box'), 3);
             gameOverModal.classList.remove('hidden');
         }
 
@@ -1018,6 +1023,7 @@
             score = 0;
             level = 1;
             popCount = 0;
+            QuizKit.resetSession();
             shotsInRound = 0;
             isGameOver = false;
             isPaused = false;
