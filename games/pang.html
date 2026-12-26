@@ -15,7 +15,8 @@
             padding: clamp(6px, 1.5vw, 10px);
             user-select: none;
             -webkit-user-select: none;
-            touch-action: manipulation;
+            /* 모바일에서 행성을 상하좌우로 슬라이드할 때 화면 스크롤을 막음 */
+            touch-action: none;
         }
 
         #game-board {
@@ -23,6 +24,7 @@
             grid-template-columns: repeat(8, 1fr);
             gap: 4px;
             width: 100%;
+            touch-action: none;
         }
 
         .game-cell {
@@ -104,13 +106,70 @@
             margin: 0 0 0.35rem;
             font-size: 0.95rem;
             color: var(--accent-cyan);
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .mission-mini-icon {
+            width: 22px;
+            height: 22px;
+            display: inline-block;
+            flex-shrink: 0;
         }
 
         .mission-desc {
-            margin: 0;
-            font-size: 0.84rem;
+            margin: 0 0 0.7rem;
+            font-size: 0.82rem;
             line-height: 1.5;
             color: #cbd5e1;
+        }
+
+        .mission-progress-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.4rem;
+            margin-bottom: 0.35rem;
+            font-size: 0.8rem;
+        }
+
+        .mission-progress-label {
+            color: var(--text-muted);
+        }
+
+        .mission-progress-label.done {
+            color: #4ade80;
+            font-weight: bold;
+        }
+
+        .mission-progress-pct {
+            color: var(--accent-yellow);
+            font-weight: bold;
+        }
+
+        .mission-progress-track {
+            width: 100%;
+            height: 14px;
+            border-radius: 999px;
+            background: rgba(7, 10, 30, 0.78);
+            border: 1px solid rgba(147, 197, 253, 0.32);
+            overflow: hidden;
+            padding: 2px;
+        }
+
+        .mission-progress-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #38bdf8 0%, #60a5fa 60%, #fde047 100%);
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.55);
+            transition: width 0.28s ease;
+        }
+
+        .mission-progress-fill.done {
+            background: linear-gradient(90deg, #22c55e 0%, #4ade80 65%, #fde047 100%);
+            box-shadow: 0 0 12px rgba(74, 222, 128, 0.65);
         }
 
         .commentary-box {
@@ -212,7 +271,7 @@
                 <div class="pixel-panel side-panel">
                     <h2 class="side-panel-title">🎮 게임 방법</h2>
                     <p class="how-to-box">
-                        • 상하좌우로 붙어 있는 두 행성을 차례로 눌러 자리를 바꾸세요.<br>
+                        • 행성을 상하좌우로 밀거나(슬라이드), 붙어 있는 두 행성을 차례로 눌러 자리를 바꾸세요.<br>
                         • 같은 행성이 3개 이상 일렬로 모이면 팡! 터지며 점수를 얻습니다.<br>
                         • 5초 동안 움직이지 않으면 힌트 행성이 반짝입니다.
                     </p>
@@ -260,14 +319,50 @@
             const PLANET_DATA = PlanetKit.SOLAR_PLANETS;
             const PLANET_COUNT = PLANET_DATA.length;
 
-            // 외부 API 키 없이 안전하게 즐기는 자체 우주 임무 목록
-            const SPACE_MISSIONS = [
-                { title: '태양계 질서 회복 작전', desc: '흩어진 8개 행성을 3개씩 정렬해 은하계에 평화를 되찾으세요!' },
-                { title: '토성 고리 수호 임무', desc: '빠른 연쇄 폭발로 소행성 충돌을 막고 최고 기록을 세우세요!' },
-                { title: '목성 대적점 탐사', desc: '60초 동안 최대한 많은 행성을 맞춰 탐사 에너지를 모으세요!' },
-                { title: '해왕성 폭풍 돌파 작전', desc: '집중력을 발휘해 4개 이상 한 번에 터뜨려 보너스 점수를 노리세요!' },
-                { title: '은하수 별빛 축제', desc: '우주 비행사가 되어 8개 행성을 아름답게 정렬해 보세요!' }
-            ];
+            // 외부 API 키 없이 안전하게 즐기는 실시간 진행률 우주 임무 생성기
+            function createRandomMission() {
+                const targetPlanetIdx = Math.floor(Math.random() * PLANET_COUNT);
+                const targetPlanet = PLANET_DATA[targetPlanetIdx];
+                const pool = [
+                    {
+                        type: 'total',
+                        title: '태양계 질서 회복 작전',
+                        desc: '행성을 총 30개 터뜨려 은하계 질서를 회복하세요!',
+                        target: 30,
+                        unit: '개'
+                    },
+                    {
+                        type: 'score',
+                        title: '목성 대적점 탐사',
+                        desc: '60초 안에 1,200점을 달성해 탐사 에너지를 모으세요!',
+                        target: 1200,
+                        unit: '점'
+                    },
+                    {
+                        type: 'bigMatch',
+                        title: '토성 고리 수호 임무',
+                        desc: '한 번에 4개 이상 맞추는 대폭발을 2회 성공하세요!',
+                        target: 2,
+                        unit: '회'
+                    },
+                    {
+                        type: 'combo',
+                        title: '은하수 연쇄 폭발 작전',
+                        desc: '연쇄 콤보(2연쇄 이상)를 3회 일으켜 보너스를 노리세요!',
+                        target: 3,
+                        unit: '회'
+                    },
+                    {
+                        type: 'planet',
+                        planetIndex: targetPlanetIdx,
+                        title: `${targetPlanet.name} 집중 탐사 임무`,
+                        desc: `${targetPlanet.name}을(를) 12개 맞춰 집중 탐사를 완료하세요!`,
+                        target: 12,
+                        unit: '개'
+                    }
+                ];
+                return { ...pickRandom(pool), progress: 0, completed: false };
+            }
 
             // 점수대별 외계인 사령관 한마디 (API 호출 없음)
             const COMMENTARY_POOL = {
@@ -308,17 +403,75 @@
             let hintTimerId = null;
             let selectedCell = null;
             let isProcessing = false;
+            let currentMission = null;
+            let toastTimerId = null;
+
+            // 모바일 터치 슬라이드(스와이프) & 마우스 드래그 상태
+            let dragState = null;
+            let suppressNextClick = false;
+            const SWIPE_THRESHOLD = 22;
 
             function pickRandom(list) {
                 return list[Math.floor(Math.random() * list.length)];
             }
 
+            function showToastMessage(text, duration = 1600) {
+                if (toastTimerId) clearTimeout(toastTimerId);
+                toastEl.textContent = text;
+                toastEl.classList.remove('hidden');
+                if (duration > 0) {
+                    toastTimerId = setTimeout(() => {
+                        toastEl.classList.add('hidden');
+                    }, duration);
+                }
+            }
+
             function renderMission() {
-                const mission = pickRandom(SPACE_MISSIONS);
+                if (!currentMission) return;
+                const clamped = Math.min(currentMission.progress, currentMission.target);
+                const percent = Math.min(100, Math.round((clamped / currentMission.target) * 100));
+                const miniIcon = currentMission.type === 'planet'
+                    ? `<span class="mission-mini-icon">${PLANET_DATA[currentMission.planetIndex].createSvg('w-full h-full')}</span>`
+                    : '★';
+
                 missionContentEl.innerHTML = `
-                    <p class="mission-title">★ ${mission.title}</p>
-                    <p class="mission-desc">${mission.desc}</p>
+                    <p class="mission-title">${miniIcon}<span>${currentMission.title}</span></p>
+                    <p class="mission-desc">${currentMission.desc}</p>
+                    <div class="mission-progress-meta">
+                        <span class="mission-progress-label ${currentMission.completed ? 'done' : ''}">
+                            ${currentMission.completed ? '🎉 임무 완료! (+500점)' : '달성률'}
+                        </span>
+                        <span class="mission-progress-pct">${clamped}/${currentMission.target}${currentMission.unit} (${percent}%)</span>
+                    </div>
+                    <div class="mission-progress-track" role="progressbar" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100">
+                        <div class="mission-progress-fill ${currentMission.completed ? 'done' : ''}" style="width: ${percent}%;"></div>
+                    </div>
                 `;
+            }
+
+            function updateMissionProgress(matchedCount, matchedPlanetCounts, isCombo) {
+                if (!currentMission || currentMission.completed) return;
+
+                if (currentMission.type === 'total') {
+                    currentMission.progress += matchedCount;
+                } else if (currentMission.type === 'score') {
+                    currentMission.progress = score;
+                } else if (currentMission.type === 'bigMatch' && matchedCount >= 4) {
+                    currentMission.progress += 1;
+                } else if (currentMission.type === 'combo' && isCombo) {
+                    currentMission.progress += 1;
+                } else if (currentMission.type === 'planet') {
+                    currentMission.progress += (matchedPlanetCounts[currentMission.planetIndex] || 0);
+                }
+
+                if (currentMission.progress >= currentMission.target) {
+                    currentMission.progress = currentMission.target;
+                    currentMission.completed = true;
+                    score += 500;
+                    scoreEl.textContent = score;
+                    showToastMessage('🎉 우주 임무 달성! 보너스 +500점!', 1900);
+                }
+                renderMission();
             }
 
             function getCommentary(finalScore) {
@@ -405,6 +558,10 @@
             }
 
             function onCellClick(e) {
+                if (suppressNextClick) {
+                    suppressNextClick = false;
+                    return;
+                }
                 if (isProcessing) return;
 
                 clearHintTimer();
@@ -488,8 +645,22 @@
 
             async function processMatchesLoop(initialMatches) {
                 let matches = initialMatches;
+                let comboStep = 0;
                 while (matches.size > 0) {
+                    comboStep += 1;
+
+                    // 임무 계산을 위해 지우기 전 매치된 행성 종류별 개수 집계
+                    const matchedPlanetCounts = {};
+                    matches.forEach(key => {
+                        const [r, c] = key.split('-').map(Number);
+                        const pIdx = grid[r][c];
+                        if (pIdx !== -1) {
+                            matchedPlanetCounts[pIdx] = (matchedPlanetCounts[pIdx] || 0) + 1;
+                        }
+                    });
+
                     updateScore(matches.size);
+                    updateMissionProgress(matches.size, matchedPlanetCounts, comboStep >= 2);
                     await clearMatches(matches);
                     await shiftPlanetsDown();
                     await refillGrid();
@@ -733,7 +904,7 @@
                 clearExistingHintEffects();
 
                 if (useAnimation) {
-                    toastEl.classList.remove('hidden');
+                    showToastMessage('🔄 맞출 수 있는 행성이 없어 보드를 새로 섞습니다!', 0);
                     await delay(900);
                 }
 
@@ -763,12 +934,69 @@
                 }
             }
 
+            // 모바일 터치 슬라이드(스와이프) & 마우스 드래그로 인접 행성 2개 즉시 교체
+            gameBoardEl.addEventListener('pointerdown', (e) => {
+                if (isProcessing) return;
+                const cellEl = e.target.closest('.game-cell');
+                if (!cellEl) return;
+
+                dragState = {
+                    pointerId: e.pointerId,
+                    row: parseInt(cellEl.dataset.row, 10),
+                    col: parseInt(cellEl.dataset.col, 10),
+                    el: cellEl,
+                    startX: e.clientX,
+                    startY: e.clientY,
+                    swiped: false
+                };
+            });
+
+            gameBoardEl.addEventListener('pointermove', (e) => {
+                if (!dragState || dragState.swiped || dragState.pointerId !== e.pointerId || isProcessing) return;
+
+                const dx = e.clientX - dragState.startX;
+                const dy = e.clientY - dragState.startY;
+                if (Math.hypot(dx, dy) < SWIPE_THRESHOLD) return;
+
+                let dr = 0;
+                let dc = 0;
+                if (Math.abs(dx) >= Math.abs(dy)) {
+                    dc = dx > 0 ? 1 : -1;
+                } else {
+                    dr = dy > 0 ? 1 : -1;
+                }
+
+                const r2 = dragState.row + dr;
+                const c2 = dragState.col + dc;
+                dragState.swiped = true;
+                suppressNextClick = true;
+                setTimeout(() => { suppressNextClick = false; }, 120);
+
+                if (r2 >= 0 && r2 < GRID_SIZE && c2 >= 0 && c2 < GRID_SIZE) {
+                    if (selectedCell) {
+                        selectedCell.el.classList.remove('selected');
+                        selectedCell = null;
+                    }
+                    clearHintTimer();
+                    clearExistingHintEffects();
+                    swapAndProcess(dragState.row, dragState.col, dragState.el, r2, c2, cells[r2][c2]);
+                }
+                dragState = null;
+            });
+
+            const clearDrag = () => { dragState = null; };
+            gameBoardEl.addEventListener('pointerup', clearDrag);
+            gameBoardEl.addEventListener('pointercancel', clearDrag);
+
             function initGame() {
                 score = 0;
                 timeLeft = GAME_TIME_SECONDS;
                 isProcessing = false;
                 selectedCell = null;
+                dragState = null;
+                suppressNextClick = false;
                 if (timerId) clearInterval(timerId);
+                if (toastTimerId) clearTimeout(toastTimerId);
                 clearHintTimer();
                 toastEl.classList.add('hidden');
 
@@ -776,6 +1004,7 @@
                 timeEl.textContent = `${timeLeft}초`;
                 modalEl.classList.add('hidden');
 
+                currentMission = createRandomMission();
                 renderMission();
                 createLegend();
                 createGrid();
