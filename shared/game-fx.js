@@ -1,11 +1,13 @@
 /* =========================================================
-   태양계 행성탐험대 - 공통 게임 효과 모듈 (효과음 & 최고 점수)
-   - 외부 파일이나 API 없이 Web Audio API로 경쾌한 우주 효과음을 생성합니다.
-   - 최고 점수는 현재 기기 브라우저(localStorage)에만 저장되며 개인정보를 수집하지 않습니다.
+   태양계 행성탐험대 - 공통 게임 효과 & 학습 도감 모듈
+   - Web Audio API 우주 효과음 (외부 파일/API 없음)
+   - 최고 점수(BEST) & 행성 발견 스탬프 (현재 기기 localStorage 전용, 개인정보 없음)
+   - 플로팅 점수·콤보 연출, 별점 ★★★ 평가, 게임 중 행성 과학 설명 모달, 모바일 접이식 패널
    ========================================================= */
 
 (function (global) {
     const SOUND_KEY = 'planet_explorer_sound_on';
+    const DISCOVERED_KEY = 'planet_explorer_discovered_v1';
     let audioCtx = null;
     let soundEnabled = true;
 
@@ -138,11 +140,162 @@
         scoreEl.classList.add('score-pop');
     }
 
+    /* =========================================================
+       안 1: 현장 플로팅 점수·콤보 & 종료 별점(★★★)
+       ========================================================= */
+    function spawnFloatingText(containerEl, xPx, yPx, text, color = '#fde047') {
+        if (!containerEl) return;
+        const el = document.createElement('div');
+        el.className = 'floating-score-text';
+        el.textContent = text;
+        el.style.left = `${xPx}px`;
+        el.style.top = `${yPx}px`;
+        el.style.color = color;
+        containerEl.appendChild(el);
+        setTimeout(() => el.remove(), 920);
+    }
+
+    function getStarRating(gameKey, score) {
+        const thresholds = {
+            merge: [300, 1200],
+            bubble: [400, 1500],
+            pang: [800, 2200]
+        };
+        const [mid, high] = thresholds[gameKey] || [500, 1500];
+        if (score >= high) {
+            return { stars: 3, text: '★ ★ ★', title: '은하 마스터 등급!' };
+        }
+        if (score >= mid) {
+            return { stars: 2, text: '★ ★ ☆', title: '우수 우주 조종사!' };
+        }
+        return { stars: 1, text: '★ ☆ ☆', title: '수습 행성 탐험가!' };
+    }
+
+    /* =========================================================
+       안 2: 모바일 접이식 사이드 패널 초기화 (데스크톱은 항상 펼침)
+       ========================================================= */
+    function initMobileCollapsibles() {
+        const panels = document.querySelectorAll('.game-side-col .side-panel[data-collapsible="true"]');
+        panels.forEach(panel => {
+            const titleEl = panel.querySelector('.side-panel-title');
+            if (!titleEl) return;
+            panel.classList.add('mobile-collapsible', 'mobile-collapsed');
+
+            titleEl.addEventListener('click', () => {
+                if (window.innerWidth >= 860) return;
+                panel.classList.toggle('mobile-collapsed');
+            });
+        });
+    }
+
+    /* =========================================================
+       안 3: 태양계 행성 발견 스탬프 & 게임 중 중2 과학 도감 모달
+       ========================================================= */
+    function getDiscoveredPlanets() {
+        try {
+            const raw = localStorage.getItem(DISCOVERED_KEY);
+            const arr = raw ? JSON.parse(raw) : [];
+            return Array.isArray(arr) ? arr : [];
+        } catch (_) {
+            return [];
+        }
+    }
+
+    function discoverPlanet(planetId) {
+        if (!planetId) return false;
+        const list = getDiscoveredPlanets();
+        if (list.includes(planetId)) return false;
+        list.push(planetId);
+        try {
+            localStorage.setItem(DISCOVERED_KEY, JSON.stringify(list));
+        } catch (_) {}
+        return true;
+    }
+
+    // 게임 화면 어디서든 행성을 클릭하면 중2 과학 3문단 상세 모달을 열어주는 공용 모달
+    let sharedModalEl = null;
+    let onModalCloseCb = null;
+
+    function ensureSharedPlanetModal() {
+        if (sharedModalEl) return sharedModalEl;
+        const wrap = document.createElement('div');
+        wrap.id = 'shared-planet-modal';
+        wrap.className = 'space-modal hidden';
+        wrap.setAttribute('role', 'dialog');
+        wrap.setAttribute('aria-modal', 'true');
+        wrap.innerHTML = `
+            <div class="space-modal-card shared-planet-modal-card">
+                <button type="button" class="shared-planet-close" aria-label="닫기">✕</button>
+                <div class="shared-planet-header">
+                    <div class="shared-planet-icon"></div>
+                    <div>
+                        <span class="shared-planet-badge"></span>
+                        <h3 class="shared-planet-name"></h3>
+                    </div>
+                </div>
+                <div class="shared-planet-tags"></div>
+                <div class="shared-planet-body"></div>
+                <div class="space-modal-actions">
+                    <button type="button" class="pixel-btn small shared-planet-ok">닫고 게임으로 돌아가기</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(wrap);
+
+        const close = () => {
+            wrap.classList.add('hidden');
+            if (typeof onModalCloseCb === 'function') {
+                const cb = onModalCloseCb;
+                onModalCloseCb = null;
+                cb();
+            }
+        };
+
+        wrap.querySelector('.shared-planet-close').addEventListener('click', close);
+        wrap.querySelector('.shared-planet-ok').addEventListener('click', close);
+        wrap.addEventListener('click', (e) => {
+            if (e.target === wrap) close();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !wrap.classList.contains('hidden')) close();
+        });
+
+        sharedModalEl = wrap;
+        return wrap;
+    }
+
+    function openPlanetInfoModal(planetId, onClose) {
+        if (!global.PlanetKit || !global.PlanetKit.SOLAR_PLANETS) return;
+        const planet = global.PlanetKit.SOLAR_PLANETS.find(p => p.id === planetId);
+        if (!planet) return;
+
+        const modal = ensureSharedPlanetModal();
+        onModalCloseCb = onClose || null;
+
+        modal.querySelector('.shared-planet-icon').innerHTML = planet.createSvg('w-full h-full');
+        modal.querySelector('.shared-planet-badge').textContent = `${planet.order}번째 행성 · ${planet.type || '태양계 행성'}`;
+        modal.querySelector('.shared-planet-name').textContent = `${planet.order}. ${planet.name}`;
+        modal.querySelector('.shared-planet-tags').innerHTML = (planet.tags || [])
+            .map(tag => `<span class="shared-planet-chip">#${tag}</span>`)
+            .join('');
+        modal.querySelector('.shared-planet-body').innerHTML = (planet.details || [planet.desc])
+            .map(p => `<p>${p}</p>`)
+            .join('');
+
+        modal.classList.remove('hidden');
+    }
+
     global.GameFX = {
         play,
         bindSoundButton,
         getBest,
         updateBest,
-        popScore
+        popScore,
+        spawnFloatingText,
+        getStarRating,
+        initMobileCollapsibles,
+        getDiscoveredPlanets,
+        discoverPlanet,
+        openPlanetInfoModal
     };
 })(window);

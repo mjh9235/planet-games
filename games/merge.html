@@ -10,7 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
     <!-- Matter.js 물리 엔진 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
-    <link rel="stylesheet" href="../shared/common.css?v=10">
+    <link rel="stylesheet" href="../shared/common.css?v=11">
     <style>
         #game-container {
             width: 100%;
@@ -107,6 +107,7 @@
                     </div>
 
                     <div class="hud-right">
+                        <button id="pause-btn" class="pause-btn" type="button" title="일시정지" aria-label="일시정지">⏸</button>
                         <button id="sound-btn" class="sound-btn" type="button">🔊</button>
                         <button id="top-restart-btn" class="pixel-btn secondary small" type="button">↻ 다시</button>
                     </div>
@@ -115,12 +116,18 @@
                 <div id="game-container" class="game-stage-frame">
                     <span class="danger-tag">위험선</span>
                     <div id="game-over-line"></div>
+                    <!-- 수업용 일시정지 오버레이 -->
+                    <div id="pause-overlay" class="pause-overlay hidden">
+                        <h2 class="pause-overlay-title">⏸ 일시정지</h2>
+                        <p class="pause-overlay-desc">준비가 되면 아래 버튼을 눌러 이어서 플레이하세요.</p>
+                        <button id="resume-btn" class="pixel-btn small" type="button">▶ 계속 하기</button>
+                    </div>
                 </div>
             </section>
 
             <!-- 오른쪽: 게임 방법 + 행성 크기 순서 도감 -->
             <aside class="game-side-col">
-                <div class="pixel-panel side-panel">
+                <div class="pixel-panel side-panel" data-collapsible="true">
                     <h2 class="side-panel-title">🎮 게임 방법</h2>
                     <p class="how-to-box">
                         • 마우스나 손가락으로 좌우 위치를 정하고 클릭(터치)해 행성을 떨어뜨리세요.<br>
@@ -129,7 +136,7 @@
                     </p>
                 </div>
 
-                <div class="pixel-panel side-panel">
+                <div class="pixel-panel side-panel" data-collapsible="true">
                     <h2 class="side-panel-title">🪐 행성 크기 순서</h2>
                     <ul id="guide-list" class="planet-guide-list"></ul>
                 </div>
@@ -145,18 +152,20 @@
     <div id="modal" class="space-modal hidden">
         <div class="space-modal-card">
             <h2 class="space-modal-title">게임 종료!</h2>
+            <p id="modal-stars" class="space-modal-stars">★ ☆ ☆</p>
+            <p id="modal-rank" class="space-modal-rank">수습 행성 탐험가!</p>
             <p class="space-modal-score-label">최종 점수</p>
             <p id="modal-score" class="space-modal-score">0</p>
             <p id="modal-best" class="space-modal-best">🏆 최고 기록: 0</p>
             <div class="space-modal-actions">
                 <button id="restart-button" class="pixel-btn" type="button">다시 하기</button>
-                <a href="../index.html" class="pixel-btn secondary">메인으로</a>
+                <a href="./bubble.html" class="pixel-btn secondary">🫧 행성 버블</a>
             </div>
         </div>
     </div>
 
     <script src="../shared/planets.js?v=4"></script>
-    <script src="../shared/game-fx.js?v=1"></script>
+    <script src="../shared/game-fx.js?v=2"></script>
     <script>
         // 우주 별 배경 초기화
         PlanetKit.initStarfield(75);
@@ -182,15 +191,21 @@
         const nextPlanetEl = document.getElementById('next-planet-display');
         const nextPlanetNameEl = document.getElementById('next-planet-name');
         const modalEl = document.getElementById('modal');
+        const modalStarsEl = document.getElementById('modal-stars');
+        const modalRankEl = document.getElementById('modal-rank');
         const modalScoreEl = document.getElementById('modal-score');
         const modalBestEl = document.getElementById('modal-best');
         const restartButton = document.getElementById('restart-button');
         const topRestartBtn = document.getElementById('top-restart-btn');
+        const pauseBtn = document.getElementById('pause-btn');
+        const pauseOverlay = document.getElementById('pause-overlay');
+        const resumeBtn = document.getElementById('resume-btn');
         const soundBtn = document.getElementById('sound-btn');
         const guideListEl = document.getElementById('guide-list');
 
         GameFX.bindSoundButton(soundBtn);
         GameFX.updateBest('merge', 0, bestScoreEl);
+        GameFX.initMobileCollapsibles();
 
         let engine, render, runner;
         let score = 0;
@@ -198,21 +213,41 @@
         let nextPlanetLevel = 0;
         let isDropping = false;
         let isGameOver = false;
+        let isPaused = false;
         let justDroppedPlanet = null;
         let dropTimer = null;
         let mergingIds = new Set();
 
-        // 오른쪽 행성 크기 순서 도감 채우기
+        function setPaused(paused) {
+            if (isGameOver) return;
+            isPaused = paused;
+            if (runner) {
+                if (paused) Runner.stop(runner);
+                else Runner.run(runner, engine);
+            }
+            pauseOverlay.classList.toggle('hidden', !paused);
+            pauseBtn.textContent = paused ? '▶' : '⏸';
+        }
+
+        // 오른쪽 행성 크기 순서 도감 채우기 (클릭 시 중2 과학 상세 모달 열기)
         function populatePlanetGuide() {
             guideListEl.innerHTML = '';
             PLANET_DATA.forEach((planet, idx) => {
                 const li = document.createElement('li');
                 li.className = 'planet-guide-item';
+                li.title = `${planet.name} 자세히 보기`;
                 li.innerHTML = `
                     <div class="planet-guide-icon">${planet.createSvg('w-full h-full')}</div>
                     <span class="planet-guide-name">${idx + 1}. ${planet.name}</span>
                     <span class="planet-guide-meta">+${planet.score}</span>
                 `;
+                li.addEventListener('click', () => {
+                    const wasRunning = !isPaused && !isGameOver;
+                    if (wasRunning) setPaused(true);
+                    GameFX.openPlanetInfoModal(planet.id, () => {
+                        if (wasRunning) setPaused(false);
+                    });
+                });
                 guideListEl.appendChild(li);
             });
         }
@@ -248,9 +283,10 @@
         }
 
         function dropCurrentPlanet() {
-            if (!currentPlanetBody || isDropping || isGameOver) return;
+            if (!currentPlanetBody || isDropping || isGameOver || isPaused) return;
 
             isDropping = true;
+            GameFX.discoverPlanet(PLANET_DATA[currentPlanetBody.level].id);
             GameFX.play('drop');
             Body.setStatic(currentPlanetBody, false);
             justDroppedPlanet = currentPlanetBody;
@@ -295,6 +331,7 @@
             ctx.restore();
 
             // 모든 행성 그리기
+            let hasDangerPlanet = false;
             for (const body of bodies) {
                 if (body.label !== 'planet') continue;
                 const planet = PLANET_DATA[body.level];
@@ -314,8 +351,15 @@
                     ctx.fill();
                 }
 
+                // 위험선 근접 여부 체크 -> 붉은 경보 테두리
+                if (!body.isStatic && body !== currentPlanetBody && body !== justDroppedPlanet) {
+                    const topY = body.position.y - planet.radius;
+                    if (topY < GAME_OVER_LINE_Y + 42) hasDangerPlanet = true;
+                }
+
                 ctx.restore();
             }
+            container.classList.toggle('danger-alert', hasDangerPlanet && !isGameOver);
         }
 
         // 같은 행성 충돌 시 병합 처리
@@ -344,7 +388,18 @@
                 scoreEl.textContent = score.toLocaleString();
                 GameFX.popScore(scoreEl);
                 GameFX.updateBest('merge', score, bestScoreEl);
+                GameFX.discoverPlanet(PLANET_DATA[nextLevel].id);
                 GameFX.play('merge');
+
+                // 합쳐진 위치에 플로팅 점수 & 진화 행성명 표시
+                const scaleX = container.clientWidth / CONTAINER_WIDTH;
+                const scaleY = container.clientHeight / CONTAINER_HEIGHT;
+                GameFX.spawnFloatingText(
+                    container,
+                    mergePos.x * scaleX,
+                    mergePos.y * scaleY,
+                    `${PLANET_DATA[nextLevel].name}! +${PLANET_DATA[nextLevel].score}`
+                );
 
                 Body.applyForce(newPlanet, newPlanet.position, {
                     x: 0,
@@ -378,8 +433,14 @@
         function endGame() {
             if (isGameOver) return;
             isGameOver = true;
+            isPaused = false;
+            pauseOverlay.classList.add('hidden');
+            container.classList.remove('danger-alert');
             if (runner) Runner.stop(runner);
             GameFX.play('gameover');
+            const rating = GameFX.getStarRating('merge', score);
+            modalStarsEl.textContent = rating.text;
+            modalRankEl.textContent = rating.title;
             const { best, isNew } = GameFX.updateBest('merge', score, bestScoreEl);
             modalScoreEl.textContent = score.toLocaleString();
             modalBestEl.textContent = isNew && score > 0
@@ -393,6 +454,7 @@
             score = 0;
             isDropping = false;
             isGameOver = false;
+            isPaused = false;
             currentPlanetBody = null;
             justDroppedPlanet = null;
             mergingIds.clear();
@@ -400,6 +462,9 @@
 
             scoreEl.textContent = '0';
             modalEl.classList.add('hidden');
+            pauseOverlay.classList.add('hidden');
+            pauseBtn.textContent = '⏸';
+            container.classList.remove('danger-alert');
 
             if (render) {
                 Render.stop(render);
@@ -459,7 +524,7 @@
 
         // 마우스 및 터치 입력 처리 (한 번만 등록하여 재시작 시 중복 방지)
         function updateAimPosition(clientX) {
-            if (!currentPlanetBody || isGameOver) return;
+            if (!currentPlanetBody || isGameOver || isPaused) return;
             const rect = container.getBoundingClientRect();
             const scaleX = CONTAINER_WIDTH / rect.width;
             let x = (clientX - rect.left) * scaleX;
@@ -494,6 +559,8 @@
             dropCurrentPlanet();
         }, { passive: false });
 
+        pauseBtn.addEventListener('click', () => setPaused(!isPaused));
+        resumeBtn.addEventListener('click', () => setPaused(false));
         restartButton.addEventListener('click', initGame);
         topRestartBtn.addEventListener('click', initGame);
 

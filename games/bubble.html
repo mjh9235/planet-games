@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../shared/common.css?v=10">
+    <link rel="stylesheet" href="../shared/common.css?v=11">
     <style>
         #bubble-stage {
             width: 100%;
@@ -118,6 +118,7 @@
                     </div>
 
                     <div class="hud-right">
+                        <button id="pause-btn" class="pause-btn" type="button" title="일시정지" aria-label="일시정지">⏸</button>
                         <button id="sound-btn" class="sound-btn" type="button">🔊</button>
                         <button id="top-restart-btn" class="pixel-btn secondary small" type="button">↻ 다시</button>
                     </div>
@@ -126,12 +127,17 @@
                 <div id="bubble-stage" class="game-stage-frame">
                     <canvas id="gameCanvas" width="440" height="580"></canvas>
                     <div id="stage-toast" class="stage-toast hidden">단계 클리어! +1000점</div>
+                    <div id="pause-overlay" class="pause-overlay hidden">
+                        <h2 class="pause-overlay-title">⏸ 일시정지</h2>
+                        <p class="pause-overlay-desc">준비가 되면 아래 버튼을 눌러 이어서 플레이하세요.</p>
+                        <button id="resume-btn" class="pixel-btn small" type="button">▶ 계속 하기</button>
+                    </div>
                 </div>
             </section>
 
             <!-- 오른쪽: 게임 방법 + 행성 목록 -->
             <aside class="game-side-col">
-                <div class="pixel-panel side-panel">
+                <div class="pixel-panel side-panel" data-collapsible="true">
                     <h2 class="side-panel-title">🎮 게임 방법</h2>
                     <p class="how-to-box">
                         • 마우스나 손가락으로 발사 방향을 정하고 클릭(터치)해 행성을 쏘세요.<br>
@@ -140,7 +146,7 @@
                     </p>
                 </div>
 
-                <div class="pixel-panel side-panel">
+                <div class="pixel-panel side-panel" data-collapsible="true">
                     <h2 class="side-panel-title">🪐 태양계 행성</h2>
                     <ul id="planet-legend" class="planet-guide-list"></ul>
                 </div>
@@ -156,22 +162,25 @@
     <div id="game-over-modal" class="space-modal hidden">
         <div class="space-modal-card">
             <h2 class="space-modal-title">게임 종료!</h2>
+            <p id="end-stars" class="space-modal-stars">★ ☆ ☆</p>
+            <p id="end-rank" class="space-modal-rank">수습 행성 탐험가!</p>
             <p class="space-modal-score-label">최종 점수</p>
             <p id="end-score" class="space-modal-score">0</p>
             <p id="end-best" class="space-modal-best">🏆 최고 기록: 0</p>
             <div class="space-modal-actions">
                 <button id="restart-btn" class="pixel-btn" type="button">다시 하기</button>
-                <a href="../index.html" class="pixel-btn secondary">메인으로</a>
+                <a href="./pang.html" class="pixel-btn secondary">💥 행성팡</a>
             </div>
         </div>
     </div>
 
     <script src="../shared/planets.js?v=4"></script>
-    <script src="../shared/game-fx.js?v=1"></script>
+    <script src="../shared/game-fx.js?v=2"></script>
     <script>
         // 우주 별 배경 초기화
         PlanetKit.initStarfield(75);
 
+        const bubbleStageEl = document.getElementById('bubble-stage');
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
         const scoreEl = document.getElementById('score');
@@ -181,15 +190,21 @@
         const nextNameEl = document.getElementById('next-bubble-name');
         const stageToastEl = document.getElementById('stage-toast');
         const gameOverModal = document.getElementById('game-over-modal');
+        const endStarsEl = document.getElementById('end-stars');
+        const endRankEl = document.getElementById('end-rank');
         const endScoreEl = document.getElementById('end-score');
         const endBestEl = document.getElementById('end-best');
         const restartBtn = document.getElementById('restart-btn');
         const topRestartBtn = document.getElementById('top-restart-btn');
+        const pauseBtn = document.getElementById('pause-btn');
+        const pauseOverlay = document.getElementById('pause-overlay');
+        const resumeBtn = document.getElementById('resume-btn');
         const soundBtn = document.getElementById('sound-btn');
         const legendEl = document.getElementById('planet-legend');
 
         GameFX.bindSoundButton(soundBtn);
         GameFX.updateBest('bubble', 0, bestScoreEl);
+        GameFX.initMobileCollapsibles();
 
         // 고정 논리 해상도 (창 크기가 바뀌어도 게임이 초기화되지 않음)
         const WIDTH = 440;
@@ -216,19 +231,35 @@
         let nextBubbleType = 0;
         let angle = -Math.PI / 2;
         let isGameOver = false;
+        let isPaused = false;
         let isTransitioning = false;
         let frameId = null;
 
-        // 오른쪽 행성 목록 채우기
+        function setPaused(paused) {
+            if (isGameOver) return;
+            isPaused = paused;
+            pauseOverlay.classList.toggle('hidden', !paused);
+            pauseBtn.textContent = paused ? '▶' : '⏸';
+        }
+
+        // 오른쪽 행성 목록 채우기 (클릭 시 중2 과학 상세 모달 열기)
         function buildLegend() {
             legendEl.innerHTML = '';
             PLANETS.forEach((planet, idx) => {
                 const li = document.createElement('li');
                 li.className = 'planet-guide-item';
+                li.title = `${planet.name} 자세히 보기`;
                 li.innerHTML = `
                     <div class="planet-guide-icon">${planet.createSvg('w-full h-full')}</div>
                     <span class="planet-guide-name">${idx + 1}. ${planet.name}</span>
                 `;
+                li.addEventListener('click', () => {
+                    const wasRunning = !isPaused && !isGameOver;
+                    if (wasRunning) setPaused(true);
+                    GameFX.openPlanetInfoModal(planet.id, () => {
+                        if (wasRunning) setPaused(false);
+                    });
+                });
                 legendEl.appendChild(li);
             });
         }
@@ -535,8 +566,13 @@
 
                 const matches = findMatches(closest.r, closest.c, p.type);
                 if (matches.length >= 3) {
+                    const gained = matches.length * 10;
+                    let sumX = 0;
+                    let sumY = 0;
                     for (const m of matches) {
                         const b = grid[m.r][m.c];
+                        sumX += b.x;
+                        sumY += b.y;
                         createParticles(b.x, b.y, b.type);
                         grid[m.r][m.c] = null;
                         score += 10;
@@ -544,13 +580,34 @@
                     scoreEl.textContent = score.toLocaleString();
                     GameFX.popScore(scoreEl);
                     GameFX.updateBest('bubble', score, bestScoreEl);
+                    GameFX.discoverPlanet(PLANETS[p.type].id);
                     GameFX.play('pop');
+
+                    // 터진 위치에 플로팅 점수 표시
+                    const scaleX = bubbleStageEl.clientWidth / WIDTH;
+                    const scaleY = bubbleStageEl.clientHeight / HEIGHT;
+                    GameFX.spawnFloatingText(
+                        bubbleStageEl,
+                        (sumX / matches.length) * scaleX,
+                        (sumY / matches.length) * scaleY,
+                        `${PLANETS[p.type].name} +${gained}`
+                    );
                     removeFloatingBubbles();
                     if (checkLevelClear()) return;
                 } else if (closest.r >= ROWS - 1) {
                     endGame();
                     return;
                 }
+
+                // 위험선 근접 경고 표시 (하단 3줄 이내 도달 시)
+                let nearDanger = false;
+                for (let r = ROWS - 3; r < ROWS; r++) {
+                    const maxC = (r % 2 === 0) ? COLS : COLS - 1;
+                    for (let c = 0; c < maxC; c++) {
+                        if (grid[r][c]) nearDanger = true;
+                    }
+                }
+                bubbleStageEl.classList.toggle('danger-alert', nearDanger && !isGameOver);
 
                 currentBubble = new Projectile(nextBubbleType, SHOOTER_X, SHOOTER_Y);
                 nextBubbleType = generateBubbleType();
@@ -583,7 +640,13 @@
 
         function endGame() {
             isGameOver = true;
+            isPaused = false;
+            pauseOverlay.classList.add('hidden');
+            bubbleStageEl.classList.remove('danger-alert');
             GameFX.play('gameover');
+            const rating = GameFX.getStarRating('bubble', score);
+            endStarsEl.textContent = rating.text;
+            endRankEl.textContent = rating.title;
             const { best, isNew } = GameFX.updateBest('bubble', score, bestScoreEl);
             endScoreEl.textContent = score.toLocaleString();
             endBestEl.textContent = isNew && score > 0
@@ -594,7 +657,7 @@
         }
 
         function update() {
-            if (isGameOver || isTransitioning) return;
+            if (isGameOver || isPaused || isTransitioning) return;
 
             if (projectile) {
                 projectile.update();
@@ -798,6 +861,7 @@
             level = 1;
             shotsInRound = 0;
             isGameOver = false;
+            isPaused = false;
             isTransitioning = false;
             projectile = null;
             particles = [];
@@ -807,6 +871,9 @@
             levelEl.textContent = '1';
             gameOverModal.classList.add('hidden');
             stageToastEl.classList.add('hidden');
+            pauseOverlay.classList.add('hidden');
+            pauseBtn.textContent = '⏸';
+            bubbleStageEl.classList.remove('danger-alert');
 
             createGrid();
             currentBubble = new Projectile(generateBubbleType(), SHOOTER_X, SHOOTER_Y);
@@ -818,7 +885,7 @@
         }
 
         function updateAim(clientX, clientY) {
-            if (isGameOver || projectile || isTransitioning) return;
+            if (isGameOver || isPaused || projectile || isTransitioning) return;
             const rect = canvas.getBoundingClientRect();
             const x = (clientX - rect.left) * (WIDTH / rect.width);
             const y = (clientY - rect.top) * (HEIGHT / rect.height);
@@ -829,7 +896,7 @@
         }
 
         function shoot() {
-            if (isGameOver || projectile || isTransitioning || !currentBubble) return;
+            if (isGameOver || isPaused || projectile || isTransitioning || !currentBubble) return;
             shotsInRound += 1;
             GameFX.play('shoot');
             projectile = currentBubble;
@@ -858,6 +925,8 @@
             shoot();
         }, { passive: false });
 
+        pauseBtn.addEventListener('click', () => setPaused(!isPaused));
+        resumeBtn.addEventListener('click', () => setPaused(false));
         restartBtn.addEventListener('click', resetGame);
         topRestartBtn.addEventListener('click', resetGame);
 
