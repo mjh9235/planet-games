@@ -242,16 +242,17 @@ html, body {
 }
 
 .game-main-col {
-    width: 100%;
-    max-width: 500px;
+    /* 세 게임 모두 동일한 가로폭(데스크톱 440px, 모바일 100%)으로 통일 */
+    width: min(100%, 440px);
+    max-width: 440px;
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
 }
 
 .game-side-col {
-    width: 100%;
-    max-width: 500px;
+    width: min(100%, 440px);
+    max-width: 440px;
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
