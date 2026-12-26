@@ -13,14 +13,14 @@
     <link rel="stylesheet" href="../shared/common.css?v=3">
     <style>
         .merge-main-col {
+            /* 상단 점수판과 하단 게임 박스의 가로폭을 항상 동일하게 맞춤 */
+            width: min(100%, 420px, max(280px, calc((100dvh - 235px) * (400 / 580))));
             max-width: 420px;
         }
 
         #game-container {
-            /* 크롬북·노트북·모바일 등 화면 높이에 맞춰 한 화면 안에 잘리지 않고 들어오도록 반응형 크기 조정 */
-            width: min(100%, 420px, max(250px, calc((100dvh - 235px) * (400 / 580))));
+            width: 100%;
             aspect-ratio: 400 / 580;
-            margin: 0 auto;
             touch-action: none;
             user-select: none;
             -webkit-user-select: none;

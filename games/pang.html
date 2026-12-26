@@ -11,13 +11,13 @@
     <link rel="stylesheet" href="../shared/common.css?v=3">
     <style>
         .pang-main-col {
+            /* 상단 점수판과 하단 8x8 보드 박스의 가로폭을 항상 동일하게 맞춤 */
+            width: min(100%, 500px, max(290px, calc(100dvh - 235px)));
             max-width: 500px;
         }
 
         .pang-board-wrap {
-            /* 크롬북·노트북·모바일 화면 높이에 맞춰 8x8 보드 전체가 한눈에 들어오도록 조정 */
-            width: min(100%, 500px, max(280px, calc(100dvh - 235px)));
-            margin: 0 auto;
+            width: 100%;
             padding: clamp(6px, 1.5vw, 10px);
             user-select: none;
             -webkit-user-select: none;
