@@ -334,7 +334,10 @@
         .site-footer {
             margin-top: 2rem;
             text-align: center;
-            font-size: 0.82rem;
+            /* 어떤 브라우저·화면 크기에서도 한 줄로 고정되도록 줄바꿈 방지 및 반응형 글자 크기 적용 */
+            font-size: clamp(0.55rem, 2.3vw, 0.85rem);
+            white-space: nowrap;
+            letter-spacing: -0.02em;
             color: var(--text-muted);
         }
     </style>
