@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../shared/common.css?v=8">
+    <link rel="stylesheet" href="../shared/common.css?v=9">
     <style>
         .pang-board-wrap {
             width: 100%;
@@ -246,12 +246,12 @@
             #planet-legend {
                 display: grid;
                 grid-template-columns: repeat(2, minmax(0, 1fr));
-                align-content: space-between;
-                gap: 0.24rem;
+                grid-auto-rows: 1fr;
+                gap: 0.3rem;
             }
             #planet-legend .planet-guide-item {
-                padding: 0.16rem 0.35rem;
-                gap: 0.3rem;
+                padding: 0.22rem 0.42rem;
+                gap: 0.32rem;
             }
             #planet-legend .planet-guide-icon {
                 width: 20px;
