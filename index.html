@@ -141,45 +141,194 @@
             flex: 1;
         }
 
+        .section-heading-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 0.4rem;
+            margin: 0 0 0.8rem;
+        }
+
+        .section-heading-row .section-heading {
+            margin: 0;
+        }
+
+        .section-hint {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+        }
+
         .planet-atlas-grid {
+            /* 8개 행성을 컴팩트하게 4열 x 2줄로 깔끔하게 배치 (좁은 화면은 2열 x 4줄) */
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-            /* 모든 행성 도감 카드의 높이를 가장 긴 카드에 맞춰 똑같이 통일 */
+            grid-template-columns: repeat(2, minmax(0, 1fr));
             grid-auto-rows: 1fr;
-            gap: 0.8rem;
+            gap: 0.6rem;
+        }
+
+        @media (min-width: 600px) {
+            .planet-atlas-grid {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
         }
 
         .atlas-card {
             display: flex;
+            flex-direction: column;
             align-items: center;
-            gap: 0.75rem;
+            justify-content: center;
+            gap: 0.42rem;
             min-width: 0;
+            width: 100%;
             height: 100%;
-            padding: 0.85rem;
+            padding: 0.72rem 0.55rem;
+            font-family: var(--font-pixel);
+            color: var(--text-main);
+            text-align: center;
+            cursor: pointer;
             border-radius: 16px;
-            background: linear-gradient(145deg, rgba(22, 31, 68, 0.68), rgba(11, 16, 39, 0.8));
+            background: linear-gradient(145deg, rgba(22, 31, 68, 0.66), rgba(11, 16, 39, 0.78));
             border: 1px solid rgba(147, 197, 253, 0.26);
             backdrop-filter: blur(10px);
             -webkit-backdrop-filter: blur(10px);
-            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+            transition: transform 0.15s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+        }
+
+        .atlas-card:hover,
+        .atlas-card:focus-visible {
+            transform: translateY(-3px);
+            border-color: var(--accent-cyan);
+            box-shadow: 0 10px 24px rgba(56, 189, 248, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            outline: none;
         }
 
         .atlas-icon {
-            width: 54px;
-            height: 54px;
+            width: 44px;
+            height: 44px;
             flex-shrink: 0;
         }
 
         .atlas-name {
-            font-size: 1.05rem;
+            font-size: 0.96rem;
             color: var(--accent-yellow);
-            margin-bottom: 0.25rem;
+            margin: 0;
         }
 
-        .atlas-desc {
-            font-size: 0.8rem;
-            line-height: 1.45;
-            color: #cbd5e1;
+        .atlas-type {
+            font-size: 0.72rem;
+            color: var(--accent-cyan);
+            opacity: 0.9;
+        }
+
+        /* 행성 상세 설명 모달 팝업 */
+        .planet-modal-card {
+            width: 100%;
+            max-width: 560px;
+            max-height: 86dvh;
+            overflow-y: auto;
+            padding: 1.5rem 1.4rem;
+            text-align: left;
+            position: relative;
+        }
+
+        .planet-modal-close {
+            position: absolute;
+            top: 0.95rem;
+            right: 0.95rem;
+            width: 34px;
+            height: 34px;
+            border-radius: 999px;
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            background: rgba(255, 255, 255, 0.08);
+            color: #e2e8f0;
+            font-family: var(--font-pixel);
+            font-size: 1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.15s ease, border-color 0.15s ease;
+        }
+
+        .planet-modal-close:hover {
+            background: rgba(56, 189, 248, 0.24);
+            border-color: var(--accent-cyan);
+        }
+
+        .planet-modal-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            padding-right: 2.2rem;
+        }
+
+        .planet-modal-icon {
+            width: 78px;
+            height: 78px;
+            flex-shrink: 0;
+        }
+
+        .planet-modal-badge {
+            display: inline-block;
+            padding: 0.2rem 0.65rem;
+            margin-bottom: 0.35rem;
+            font-size: 0.76rem;
+            color: var(--accent-cyan);
+            border-radius: 999px;
+            background: rgba(56, 189, 248, 0.16);
+            border: 1px solid rgba(125, 211, 252, 0.45);
+        }
+
+        .planet-modal-name {
+            margin: 0;
+            font-size: clamp(1.35rem, 3.5vw, 1.75rem);
+            color: var(--accent-yellow);
+            text-shadow: 2px 2px 0 #1e1b4b;
+        }
+
+        .planet-modal-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+            margin-bottom: 1rem;
+        }
+
+        .planet-tag-chip {
+            padding: 0.25rem 0.65rem;
+            font-size: 0.78rem;
+            color: #e2e8f0;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(147, 197, 253, 0.28);
+        }
+
+        .planet-modal-body {
+            display: flex;
+            flex-direction: column;
+            gap: 0.85rem;
+            margin-bottom: 1.35rem;
+            padding: 1rem 1.05rem;
+            border-radius: 14px;
+            background: rgba(7, 10, 30, 0.55);
+            border: 1px solid rgba(147, 197, 253, 0.2);
+        }
+
+        .planet-modal-body p {
+            margin: 0;
+            font-size: 0.92rem;
+            line-height: 1.75;
+            color: #e2e8f0;
+        }
+
+        .planet-modal-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            flex-wrap: wrap;
         }
 
         .site-footer {
@@ -253,7 +402,10 @@
         </section>
 
         <!-- 태양계 8개 행성 도감 -->
-        <h2 class="section-heading">🔭 태양계 행성 도감</h2>
+        <div class="section-heading-row">
+            <h2 class="section-heading">🔭 태양계 행성 도감</h2>
+            <span class="section-hint">행성을 클릭하면 자세한 설명을 볼 수 있어요!</span>
+        </div>
         <section class="planet-atlas-grid" id="planet-atlas"></section>
 
         <footer class="site-footer">
@@ -261,7 +413,28 @@
         </footer>
     </main>
 
-    <script src="./shared/planets.js?v=3"></script>
+    <!-- 행성 상세 설명 모달 팝업 -->
+    <div id="planet-modal" class="space-modal hidden" role="dialog" aria-modal="true" aria-labelledby="planet-modal-name">
+        <div class="space-modal-card planet-modal-card">
+            <button type="button" id="planet-modal-close" class="planet-modal-close" aria-label="닫기">✕</button>
+            <div class="planet-modal-header">
+                <div id="planet-modal-icon" class="planet-modal-icon"></div>
+                <div>
+                    <span id="planet-modal-badge" class="planet-modal-badge">지구형 행성</span>
+                    <h3 id="planet-modal-name" class="planet-modal-name">1. 수성</h3>
+                </div>
+            </div>
+            <div id="planet-modal-tags" class="planet-modal-tags"></div>
+            <div id="planet-modal-body" class="planet-modal-body"></div>
+            <div class="planet-modal-footer">
+                <button type="button" id="planet-prev-btn" class="pixel-btn secondary small">◀ 이전 행성</button>
+                <button type="button" id="planet-ok-btn" class="pixel-btn small">닫기</button>
+                <button type="button" id="planet-next-btn" class="pixel-btn secondary small">다음 행성 ▶</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="./shared/planets.js?v=4"></script>
     <script>
         // 우주 별 배경 초기화
         PlanetKit.initStarfield(85);
@@ -290,19 +463,70 @@
             <div class="preview-planet">${byId('earth').createSvg('w-full h-full')}</div>
         `;
 
-        // 태양계 8개 행성 도감 카드 생성
+        // 모달 팝업 제어 변수
+        const planetModal = document.getElementById('planet-modal');
+        const modalIconEl = document.getElementById('planet-modal-icon');
+        const modalBadgeEl = document.getElementById('planet-modal-badge');
+        const modalNameEl = document.getElementById('planet-modal-name');
+        const modalTagsEl = document.getElementById('planet-modal-tags');
+        const modalBodyEl = document.getElementById('planet-modal-body');
+        const closeBtn = document.getElementById('planet-modal-close');
+        const okBtn = document.getElementById('planet-ok-btn');
+        const prevBtn = document.getElementById('planet-prev-btn');
+        const nextBtn = document.getElementById('planet-next-btn');
+
+        let activePlanetIndex = 0;
+
+        function openPlanetModal(index) {
+            activePlanetIndex = (index + planets.length) % planets.length;
+            const planet = planets[activePlanetIndex];
+
+            modalIconEl.innerHTML = planet.createSvg('w-full h-full');
+            modalBadgeEl.textContent = `${planet.order}번째 행성 · ${planet.type}`;
+            modalNameEl.textContent = `${planet.order}. ${planet.name}`;
+            modalTagsEl.innerHTML = (planet.tags || [])
+                .map(tag => `<span class="planet-tag-chip">#${tag}</span>`)
+                .join('');
+            modalBodyEl.innerHTML = (planet.details || [planet.desc])
+                .map(paragraph => `<p>${paragraph}</p>`)
+                .join('');
+
+            planetModal.classList.remove('hidden');
+        }
+
+        function closePlanetModal() {
+            planetModal.classList.add('hidden');
+        }
+
+        // 태양계 8개 행성 컴팩트 도감 카드 생성
         const atlasEl = document.getElementById('planet-atlas');
         planets.forEach((planet, idx) => {
-            const card = document.createElement('div');
+            const card = document.createElement('button');
+            card.type = 'button';
             card.className = 'atlas-card';
             card.innerHTML = `
                 <div class="atlas-icon">${planet.createSvg('w-full h-full')}</div>
-                <div>
-                    <div class="atlas-name">${idx + 1}. ${planet.name}</div>
-                    <div class="atlas-desc">${planet.desc}</div>
-                </div>
+                <div class="atlas-name">${idx + 1}. ${planet.name}</div>
+                <div class="atlas-type">${planet.type}</div>
             `;
+            card.addEventListener('click', () => openPlanetModal(idx));
             atlasEl.appendChild(card);
+        });
+
+        closeBtn.addEventListener('click', closePlanetModal);
+        okBtn.addEventListener('click', closePlanetModal);
+        prevBtn.addEventListener('click', () => openPlanetModal(activePlanetIndex - 1));
+        nextBtn.addEventListener('click', () => openPlanetModal(activePlanetIndex + 1));
+
+        // 바깥 어두운 배경 클릭 또는 ESC 키로 닫기
+        planetModal.addEventListener('click', (e) => {
+            if (e.target === planetModal) closePlanetModal();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (planetModal.classList.contains('hidden')) return;
+            if (e.key === 'Escape') closePlanetModal();
+            else if (e.key === 'ArrowLeft') openPlanetModal(activePlanetIndex - 1);
+            else if (e.key === 'ArrowRight') openPlanetModal(activePlanetIndex + 1);
         });
     </script>
 </body>
