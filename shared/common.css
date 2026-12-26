@@ -203,7 +203,8 @@ html, body {
     z-index: 1;
     max-width: 1040px;
     margin: 0 auto;
-    padding: 1.5rem 1rem 2rem;
+    /* 상단 여백과 푸터 아래 하단 여백을 동일하게 여유 있도록 통일 */
+    padding: 2.25rem 1rem 2.25rem;
 }
 
 .game-header {
@@ -765,11 +766,11 @@ html, body {
     }
 }
 
-/* 안 2: 크롬북(세로 780px 이하 노트북) 원스크린 컴팩트 여백 */
+/* 안 2: 크롬북(세로 800px 이하 노트북) 원스크린 컴팩트 여백 (상·하단 대칭 유지) */
 @media (min-width: 860px) and (max-height: 800px) {
     .page-shell {
-        padding-top: 0.9rem;
-        padding-bottom: 1.2rem;
+        padding-top: 1.75rem;
+        padding-bottom: 1.75rem;
     }
 
     .game-header {
@@ -894,7 +895,7 @@ html, body {
 /* 공통 하단 푸터 (모든 페이지에서 여백 일관성 유지 + 픽셀 폰트 통일 + 한 줄 고정) */
 .site-footer {
     margin-top: 1.75rem;
-    padding: 1rem 0 0.25rem;
+    padding: 1rem 0 0;
     border-top: 1px solid rgba(147, 197, 253, 0.16);
     text-align: center;
     font-family: var(--font-pixel);
