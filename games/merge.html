@@ -164,7 +164,7 @@
         </div>
     </div>
 
-    <script src="../shared/planets.js?v=4"></script>
+    <script src="../shared/planets.js?v=5"></script>
     <script src="../shared/game-fx.js?v=2"></script>
     <script>
         // 우주 별 배경 초기화
@@ -252,14 +252,14 @@
             });
         }
 
-        // 행성 물리 객체 생성 (기본 도형은 숨기고, afterRender에서 실제 행성 이미지로 그립니다)
+        // 행성 물리 객체 생성 (행성의 암석/가스 성분과 밀도 특징에 따른 탄성·밀도 반영)
         function createPlanet(x, y, level) {
             const planet = PLANET_DATA[level];
             return Bodies.circle(x, y, planet.radius, {
                 level: level,
-                restitution: 0.25,
+                restitution: planet.restitution ?? 0.25,
                 friction: 0.5,
-                density: 0.0012,
+                density: planet.physicsDensity ?? 0.0012,
                 label: 'planet',
                 render: {
                     visible: false
