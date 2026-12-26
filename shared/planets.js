@@ -407,8 +407,8 @@
             physicsDensity: phys.physicsDensity,
             frictionAir: phys.frictionAir,
             bounceLabel: phys.bounceLabel,
-            // 토성/천왕성은 고리가 바깥으로 살짝 나오므로 캔버스 렌더링 시 살짝 크게 그림
-            drawScale: id === 'saturn' ? 1.48 : (id === 'uranus' ? 1.24 : 1.18)
+            // 고리가 있는 토성(r=25)·천왕성(r=32)도 고리를 무시하고 원형 본체가 물리 충돌 반지름과 정확히 접하도록 비율 계산 (50 / SVG 원 반지름)
+            drawScale: id === 'saturn' ? 2.0 : (id === 'uranus' ? 1.5625 : 1.1905)
         };
     });
 

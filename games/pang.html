@@ -195,6 +195,38 @@
             white-space: pre-line;
         }
 
+        .hud-center-stats {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: clamp(0.65rem, 2vw, 1.35rem);
+        }
+
+        .modal-mission-status {
+            margin: 0 0 0.9rem;
+            padding: 0.5rem 0.85rem;
+            border-radius: 10px;
+            font-size: 0.86rem;
+            font-weight: 600;
+            line-height: 1.45;
+        }
+
+        .modal-mission-status.cleared {
+            background: rgba(34, 197, 94, 0.16);
+            border: 1px solid rgba(74, 222, 128, 0.5);
+            color: #86efac;
+        }
+
+        .modal-mission-status.failed {
+            background: rgba(248, 113, 113, 0.16);
+            border: 1px solid rgba(248, 113, 113, 0.5);
+            color: #fca5a5;
+        }
+
+        .space-modal-actions .hidden {
+            display: none;
+        }
+
         .reshuffle-toast {
             position: fixed;
             top: 84px;
@@ -460,9 +492,15 @@
                     </div>
 
                     <div class="hud-center">
-                        <div class="hud-stat" style="text-align:center;">
-                            <span class="hud-label">남은 시간</span>
-                            <span id="time" class="hud-value accent-red">60초</span>
+                        <div class="hud-center-stats">
+                            <div class="hud-stat" style="text-align:center;">
+                                <span class="hud-label">레벨</span>
+                                <span id="level" class="hud-value accent-cyan">Lv.1</span>
+                            </div>
+                            <div class="hud-stat" style="text-align:center;">
+                                <span class="hud-label">남은 시간</span>
+                                <span id="time" class="hud-value accent-red">60초</span>
+                            </div>
                         </div>
                     </div>
 
@@ -477,12 +515,12 @@
                     <div id="game-board"></div>
                     <!-- 시작 버튼을 누르기 전까지 시간이 흐르지 않도록 대기 오버레이 표시 -->
                     <div id="start-overlay" class="start-overlay">
-                        <h2 class="start-overlay-title">💥 행성팡 준비 완료!</h2>
-                        <p class="start-overlay-desc">
+                        <h2 id="start-overlay-title" class="start-overlay-title">💥 레벨 1 준비 완료!</h2>
+                        <p id="start-overlay-desc" class="start-overlay-desc">
                             오른쪽 우주 임무를 먼저 확인한 뒤<br>
                             시작 버튼을 눌러 60초 도전을 시작하세요!
                         </p>
-                        <button id="start-game-btn" class="pixel-btn" type="button">▶ 게임 시작</button>
+                        <button id="start-game-btn" class="pixel-btn" type="button">▶ 레벨 1 시작</button>
                     </div>
                     <!-- 수업용 일시정지 오버레이 -->
                     <div id="pause-overlay" class="pause-overlay hidden">
@@ -496,7 +534,7 @@
             <!-- 오른쪽: 우주 임무 + 게임 방법 + 태양계 행성 목록 -->
             <aside class="game-side-col">
                 <div class="pixel-panel side-panel">
-                    <h2 class="side-panel-title">🚀 오늘의 우주 임무</h2>
+                    <h2 id="mission-panel-title" class="side-panel-title">🚀 레벨 1 우주 임무</h2>
                     <div id="mission-content"></div>
                 </div>
 
@@ -524,10 +562,11 @@
     <!-- 공통 게임 종료 모달 -->
     <div id="modal" class="space-modal hidden">
         <div class="space-modal-card">
-            <h2 class="space-modal-title">게임 종료!</h2>
+            <h2 id="modal-title" class="space-modal-title">레벨 종료!</h2>
             <p id="modal-stars" class="space-modal-stars">★ ☆ ☆</p>
             <p id="modal-rank" class="space-modal-rank">수습 행성 탐험가!</p>
-            <p class="space-modal-score-label">최종 점수</p>
+            <p id="modal-mission-status" class="modal-mission-status"></p>
+            <p class="space-modal-score-label">현재 누적 점수</p>
             <p id="modal-score" class="space-modal-score">0</p>
             <p id="modal-best" class="space-modal-best">🏆 최고 기록: 0</p>
             <div class="commentary-box">
@@ -535,8 +574,9 @@
                 <p id="commentary-text" class="commentary-text"></p>
             </div>
             <div class="space-modal-actions">
-                <button id="restart-button" class="pixel-btn" type="button">다시 하기</button>
-                <a href="./merge.html" class="pixel-btn secondary">🪐 행성 합치기</a>
+                <button id="next-level-btn" class="pixel-btn hidden" type="button">▶ 다음 레벨</button>
+                <button id="retry-level-btn" class="pixel-btn hidden" type="button">↻ 현재 레벨 다시 도전</button>
+                <button id="restart-button" class="pixel-btn secondary" type="button">↻ 처음부터</button>
             </div>
         </div>
     </div>
@@ -559,49 +599,79 @@
             const PLANET_DATA = PlanetKit.SOLAR_PLANETS;
             const PLANET_COUNT = PLANET_DATA.length;
 
-            // 외부 API 키 없이 안전하게 즐기는 실시간 진행률 우주 임무 생성기
-            function createRandomMission() {
+            // 외부 API 키 없이 안전하게 즐기는 레벨별 난이도 상승 우주 임무 생성기
+            function createMissionForLevel(targetLevel, avoidType = null) {
+                const lv = Math.max(1, targetLevel);
+                const bonus = 500 + (lv - 1) * 200;
                 const targetPlanetIdx = Math.floor(Math.random() * PLANET_COUNT);
                 const targetPlanet = PLANET_DATA[targetPlanetIdx];
+
+                const totalTarget = 30 + (lv - 1) * 12;
+                const scoreTarget = 1200 + (lv - 1) * 600;
+                const bigMatchTarget = 2 + (lv - 1);
+                const comboTarget = 2 + (lv - 1);
+                const planetTarget = 10 + (lv - 1) * 4;
+
                 const pool = [
                     {
                         type: 'total',
                         title: '태양계 질서 회복 작전',
-                        desc: '행성을 총 30개 터뜨려 은하계 질서를 회복하세요!',
-                        target: 30,
-                        unit: '개'
+                        desc: `60초 안에 행성을 총 ${totalTarget}개 터뜨려 은하계 질서를 회복하세요!`,
+                        target: totalTarget,
+                        unit: '개',
+                        bonus
                     },
                     {
                         type: 'score',
                         title: '목성 대적점 탐사',
-                        desc: '60초 안에 1,200점을 달성해 탐사 에너지를 모으세요!',
-                        target: 1200,
-                        unit: '점'
+                        desc: `이번 레벨에서 ${scoreTarget.toLocaleString()}점을 모아 탐사 에너지를 채우세요!`,
+                        target: scoreTarget,
+                        unit: '점',
+                        bonus
                     },
                     {
                         type: 'bigMatch',
                         title: '토성 고리 수호 임무',
-                        desc: '한 번에 4개 이상 맞추는 대폭발을 2회 성공하세요!',
-                        target: 2,
-                        unit: '회'
+                        desc: `한 번에 4개 이상 맞추는 대폭발을 ${bigMatchTarget}회 성공하세요!`,
+                        target: bigMatchTarget,
+                        unit: '회',
+                        bonus
                     },
                     {
                         type: 'combo',
                         title: '은하수 연쇄 폭발 작전',
-                        desc: '연쇄 콤보(2연쇄 이상)를 3회 일으켜 보너스를 노리세요!',
-                        target: 3,
-                        unit: '회'
+                        desc: `연쇄 콤보(2연쇄 이상)를 ${comboTarget}회 일으켜 보너스를 노리세요!`,
+                        target: comboTarget,
+                        unit: '회',
+                        bonus
                     },
                     {
                         type: 'planet',
                         planetIndex: targetPlanetIdx,
                         title: `${targetPlanet.name} 집중 탐사 임무`,
-                        desc: `${targetPlanet.name}을(를) 12개 맞춰 집중 탐사를 완료하세요!`,
-                        target: 12,
-                        unit: '개'
+                        desc: `${targetPlanet.name}을(를) ${planetTarget}개 맞춰 집중 탐사를 완료하세요!`,
+                        target: planetTarget,
+                        unit: '개',
+                        bonus
                     }
                 ];
-                return { ...pickRandom(pool), progress: 0, completed: false };
+
+                // 레벨 2 이상부터 특수 폭탄(레이저·초신성·블랙홀) 활용 임무 추가
+                if (lv >= 2) {
+                    const bombTarget = lv - 1;
+                    pool.push({
+                        type: 'bomb',
+                        title: '우주 폭탄 가동 임무',
+                        desc: `특수 폭탄(레이저·초신성·블랙홀)을 ${bombTarget}회 발동시키세요!`,
+                        target: bombTarget,
+                        unit: '회',
+                        bonus
+                    });
+                }
+
+                const filtered = avoidType ? pool.filter(m => m.type !== avoidType) : pool;
+                const chosen = pickRandom(filtered.length > 0 ? filtered : pool);
+                return { ...chosen, progress: 0, completed: false };
             }
 
             // 점수대별 외계인 사령관 한마디 (문장별 줄바꿈 적용, API 호출 없음)
@@ -627,15 +697,21 @@
             const gameBoardEl = document.getElementById('game-board');
             const scoreEl = document.getElementById('score');
             const bestScoreEl = document.getElementById('best-score');
+            const levelEl = document.getElementById('level');
             const timeEl = document.getElementById('time');
             const legendEl = document.getElementById('planet-legend');
+            const missionPanelTitleEl = document.getElementById('mission-panel-title');
             const missionContentEl = document.getElementById('mission-content');
             const modalEl = document.getElementById('modal');
+            const modalTitleEl = document.getElementById('modal-title');
             const modalStarsEl = document.getElementById('modal-stars');
             const modalRankEl = document.getElementById('modal-rank');
+            const modalMissionStatusEl = document.getElementById('modal-mission-status');
             const modalScoreEl = document.getElementById('modal-score');
             const modalBestEl = document.getElementById('modal-best');
             const commentaryTextEl = document.getElementById('commentary-text');
+            const nextLevelBtn = document.getElementById('next-level-btn');
+            const retryLevelBtn = document.getElementById('retry-level-btn');
             const restartButton = document.getElementById('restart-button');
             const topRestartBtn = document.getElementById('top-restart-btn');
             const pauseBtn = document.getElementById('pause-btn');
@@ -644,6 +720,8 @@
             const soundBtn = document.getElementById('sound-btn');
             const toastEl = document.getElementById('toast');
             const startOverlayEl = document.getElementById('start-overlay');
+            const startOverlayTitleEl = document.getElementById('start-overlay-title');
+            const startOverlayDescEl = document.getElementById('start-overlay-desc');
             const startGameBtn = document.getElementById('start-game-btn');
 
             GameFX.bindSoundButton(soundBtn);
@@ -655,6 +733,10 @@
             let specials = []; // null | 'laserH' | 'laserV' | 'nova' | 'blackhole'
             let cells = [];
             let score = 0;
+            let level = 1;
+            let levelScore = 0;
+            let scoreAtLevelStart = 0;
+            let lastMissionType = null;
             let timeLeft = GAME_TIME_SECONDS;
             let timerId = null;
             let hintTimerId = null;
@@ -707,14 +789,15 @@
                     ? `<span class="mission-mini-icon">${PLANET_DATA[currentMission.planetIndex].createSvg('w-full h-full')}</span>`
                     : '★';
 
+                missionPanelTitleEl.textContent = `🚀 레벨 ${level} 우주 임무`;
                 missionContentEl.innerHTML = `
                     <p class="mission-title">${miniIcon}<span>${currentMission.title}</span></p>
                     <p class="mission-desc">${currentMission.desc}</p>
                     <div class="mission-progress-meta">
                         <span class="mission-progress-label ${currentMission.completed ? 'done' : ''}">
-                            ${currentMission.completed ? '🎉 임무 완료! (+500점)' : '달성률'}
+                            ${currentMission.completed ? `🎉 임무 완료! (+${currentMission.bonus.toLocaleString()}점)` : '달성률'}
                         </span>
-                        <span class="mission-progress-pct">${clamped}/${currentMission.target}${currentMission.unit} (${percent}%)</span>
+                        <span class="mission-progress-pct">${clamped.toLocaleString()}/${currentMission.target.toLocaleString()}${currentMission.unit} (${percent}%)</span>
                     </div>
                     <div class="mission-progress-track" role="progressbar" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100">
                         <div class="mission-progress-fill ${currentMission.completed ? 'done' : ''}" style="width: ${percent}%;"></div>
@@ -722,30 +805,33 @@
                 `;
             }
 
-            function updateMissionProgress(matchedCount, matchedPlanetCounts, isCombo) {
+            function updateMissionProgress(matchedCount, matchedPlanetCounts, isCombo, bombTriggerCount = 0) {
                 if (!currentMission || currentMission.completed) return;
 
                 if (currentMission.type === 'total') {
                     currentMission.progress += matchedCount;
                 } else if (currentMission.type === 'score') {
-                    currentMission.progress = score;
+                    currentMission.progress = levelScore;
                 } else if (currentMission.type === 'bigMatch' && matchedCount >= 4) {
                     currentMission.progress += 1;
                 } else if (currentMission.type === 'combo' && isCombo) {
                     currentMission.progress += 1;
                 } else if (currentMission.type === 'planet') {
                     currentMission.progress += (matchedPlanetCounts[currentMission.planetIndex] || 0);
+                } else if (currentMission.type === 'bomb' && bombTriggerCount > 0) {
+                    currentMission.progress += bombTriggerCount;
                 }
 
                 if (currentMission.progress >= currentMission.target) {
                     currentMission.progress = currentMission.target;
                     currentMission.completed = true;
-                    score += 500;
+                    score += currentMission.bonus;
+                    levelScore += currentMission.bonus;
                     scoreEl.textContent = score.toLocaleString();
                     GameFX.popScore(scoreEl);
                     GameFX.updateBest('pang', score, bestScoreEl);
                     GameFX.play('clear');
-                    showToastMessage('🎉 우주 임무 달성! 보너스 +500점!', 1900);
+                    showToastMessage(`🎉 레벨 ${level} 임무 달성! 보너스 +${currentMission.bonus.toLocaleString()}점!`, 2100);
                 }
                 renderMission();
             }
@@ -891,17 +977,42 @@
                 isPaused = false;
                 pauseOverlay.classList.add('hidden');
                 pangStageEl.classList.remove('danger-alert');
-                GameFX.play('gameover');
-                const rating = GameFX.getStarRating('pang', score);
+
+                const missionCleared = Boolean(currentMission && currentMission.completed);
+                GameFX.play(missionCleared ? 'clear' : 'gameover');
+
+                modalTitleEl.textContent = missionCleared
+                    ? `🎉 레벨 ${level} 클리어!`
+                    : `⏰ 레벨 ${level} 시간 종료!`;
+
+                const rating = GameFX.getStarRating('pang', levelScore);
                 modalStarsEl.textContent = rating.text;
                 modalRankEl.textContent = rating.title;
+
+                if (missionCleared) {
+                    modalMissionStatusEl.className = 'modal-mission-status cleared';
+                    modalMissionStatusEl.textContent = `✅ 임무 완료! 레벨 ${level + 1}로 이동할 수 있습니다.`;
+                    nextLevelBtn.textContent = `▶ 다음 레벨 (Lv.${level + 1})`;
+                    nextLevelBtn.classList.remove('hidden');
+                    retryLevelBtn.classList.add('hidden');
+                } else {
+                    const prog = currentMission ? currentMission.progress.toLocaleString() : '0';
+                    const tgt = currentMission ? currentMission.target.toLocaleString() : '0';
+                    const unit = currentMission ? currentMission.unit : '';
+                    modalMissionStatusEl.className = 'modal-mission-status failed';
+                    modalMissionStatusEl.textContent = `😢 임무 미달성 (${prog}/${tgt}${unit}) — 임무를 완료해야 다음 레벨로 갈 수 있어요!`;
+                    nextLevelBtn.classList.add('hidden');
+                    retryLevelBtn.textContent = `↻ 레벨 ${level} 다시 도전`;
+                    retryLevelBtn.classList.remove('hidden');
+                }
+
                 const { best, isNew } = GameFX.updateBest('pang', score, bestScoreEl);
                 modalScoreEl.textContent = score.toLocaleString();
                 modalBestEl.textContent = isNew && score > 0
                     ? `🎉 새 최고 기록 달성! (${best.toLocaleString()}점)`
                     : `🏆 최고 기록: ${best.toLocaleString()}점`;
                 modalBestEl.classList.toggle('new-record', isNew && score > 0);
-                commentaryTextEl.textContent = `"${getCommentary(score)}"`;
+                commentaryTextEl.textContent = `"${getCommentary(levelScore)}"`;
                 modalEl.classList.remove('hidden');
             }
 
@@ -1176,7 +1287,7 @@
                     } else {
                         GameFX.play(comboStep >= 2 ? 'combo' : 'pop');
                     }
-                    updateMissionProgress(expanded.size, matchedPlanetCounts, comboStep >= 2);
+                    updateMissionProgress(expanded.size, matchedPlanetCounts, comboStep >= 2, bombTriggerCount);
 
                     await clearMatches(expanded, spawnMap);
                     await shiftPlanetsDown();
@@ -1300,6 +1411,7 @@
                 const bombBonus = bombTriggerCount * 150;
                 const gained = (basePoints + bonus) * matchCount + bombBonus;
                 score += gained;
+                levelScore += gained;
                 scoreEl.textContent = score.toLocaleString();
                 GameFX.popScore(scoreEl);
                 GameFX.updateBest('pang', score, bestScoreEl);
@@ -1621,8 +1733,21 @@
                 startHintTimer();
             }
 
-            function initGame() {
-                score = 0;
+            function setupLevel(targetLevel, mode = 'reset') {
+                if (mode === 'reset') {
+                    level = 1;
+                    score = 0;
+                    scoreAtLevelStart = 0;
+                    lastMissionType = null;
+                } else if (mode === 'next') {
+                    level = targetLevel;
+                    scoreAtLevelStart = score;
+                } else if (mode === 'retry') {
+                    level = targetLevel;
+                    score = scoreAtLevelStart;
+                }
+
+                levelScore = 0;
                 timeLeft = GAME_TIME_SECONDS;
                 isProcessing = false;
                 isGameStarted = false;
@@ -1641,13 +1766,23 @@
                 pauseBtn.textContent = '⏸';
                 pangStageEl.classList.remove('danger-alert');
 
-                scoreEl.textContent = '0';
+                levelEl.textContent = `Lv.${level}`;
+                scoreEl.textContent = score.toLocaleString();
                 timeEl.textContent = `${timeLeft}초`;
                 modalEl.classList.add('hidden');
+
+                currentMission = createMissionForLevel(level, lastMissionType);
+                lastMissionType = currentMission.type;
+                renderMission();
+
+                startOverlayTitleEl.textContent = `💥 레벨 ${level} 준비 완료!`;
+                startOverlayDescEl.innerHTML = `
+                    이번 임무: <strong>${currentMission.title}</strong><br>
+                    ${currentMission.desc}
+                `;
+                startGameBtn.textContent = `▶ 레벨 ${level} 시작`;
                 startOverlayEl.classList.remove('hidden');
 
-                currentMission = createRandomMission();
-                renderMission();
                 createLegend();
                 createGrid();
 
@@ -1656,9 +1791,15 @@
                 }
             }
 
+            function initGame() {
+                setupLevel(1, 'reset');
+            }
+
             pauseBtn.addEventListener('click', () => setPaused(!isPaused));
             resumeBtn.addEventListener('click', () => setPaused(false));
             startGameBtn.addEventListener('click', startGame);
+            nextLevelBtn.addEventListener('click', () => setupLevel(level + 1, 'next'));
+            retryLevelBtn.addEventListener('click', () => setupLevel(level, 'retry'));
             restartButton.addEventListener('click', initGame);
             topRestartBtn.addEventListener('click', initGame);
 
