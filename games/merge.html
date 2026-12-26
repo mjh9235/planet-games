@@ -164,7 +164,7 @@
         </div>
     </div>
 
-    <script src="../shared/planets.js?v=6"></script>
+    <script src="../shared/planets.js?v=7"></script>
     <script src="../shared/game-fx.js?v=2"></script>
     <script>
         // 우주 별 배경 초기화
@@ -482,10 +482,10 @@
                     `${PLANET_DATA[nextLevel].name}! +${PLANET_DATA[nextLevel].score}`
                 );
 
-                // 진화한 행성의 탄성에 비례해 위로 통! 튀어 오르는 차별화 연출
-                const popBoost = 0.012 + (PLANET_DATA[nextLevel].restitution * 0.018);
+                // 진화한 행성의 탄성에 비례해 과하지 않게 위로 톡! 튀어 오르는 연출
+                const popBoost = 0.006 + (PLANET_DATA[nextLevel].restitution * 0.008);
                 Body.applyForce(newPlanet, newPlanet.position, {
-                    x: (Math.random() - 0.5) * 0.002 * newPlanet.mass,
+                    x: (Math.random() - 0.5) * 0.0012 * newPlanet.mass,
                     y: -popBoost * newPlanet.mass
                 });
             }
