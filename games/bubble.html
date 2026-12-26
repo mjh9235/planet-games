@@ -199,10 +199,14 @@
         const PLANETS = PlanetKit.SOLAR_PLANETS;
         const PLANET_IMAGES = PlanetKit.preloadPlanetImages(PLANETS);
 
+        const MAX_REFLECT_GUIDE_SHOTS = 5; // 라운드별 처음 5발 동안 좌우 벽 반사 경로 표시
+
         let grid = [];
         let particles = [];
         let score = 0;
         let level = 1;
+        let shotsInRound = 0;
+        let aimDashOffset = 0;
         let projectile = null;
         let currentBubble = null;
         let nextBubbleType = 0;
@@ -490,6 +494,7 @@
 
             setTimeout(() => {
                 stageToastEl.classList.add('hidden');
+                shotsInRound = 0; // 새 라운드 시작 시 벽 반사 가이드 5발 초기화
                 createGrid();
                 currentBubble = new Projectile(generateBubbleType(), SHOOTER_X, SHOOTER_Y);
                 nextBubbleType = generateBubbleType();
@@ -598,6 +603,70 @@
             }
         }
 
+        // 발사 조준 경로 계산 (allowBounce가 true면 좌우 벽에 부딪혀 반사되는 경로까지 계산)
+        function computeAimPath(startX, startY, allowBounce) {
+            const points = [{ x: startX, y: startY }];
+            const bouncePoints = [];
+            let cx = startX;
+            let cy = startY;
+            let dx = Math.cos(angle);
+            let dy = Math.sin(angle);
+            let remainingLen = allowBounce ? 820 : 420;
+            const step = 4;
+            let bounces = 0;
+            const maxBounces = allowBounce ? 2 : 0;
+
+            while (remainingLen > 0) {
+                cx += dx * step;
+                cy += dy * step;
+                remainingLen -= step;
+
+                // 좌우 벽 충돌 (실제 행성 반지름 BUBBLE_RADIUS 기준)
+                if (cx <= BUBBLE_RADIUS) {
+                    cx = BUBBLE_RADIUS;
+                    points.push({ x: cx, y: cy });
+                    if (bounces < maxBounces) {
+                        bouncePoints.push({ x: cx, y: cy });
+                        dx *= -1;
+                        bounces += 1;
+                    } else {
+                        return { points, bouncePoints };
+                    }
+                } else if (cx >= WIDTH - BUBBLE_RADIUS) {
+                    cx = WIDTH - BUBBLE_RADIUS;
+                    points.push({ x: cx, y: cy });
+                    if (bounces < maxBounces) {
+                        bouncePoints.push({ x: cx, y: cy });
+                        dx *= -1;
+                        bounces += 1;
+                    } else {
+                        return { points, bouncePoints };
+                    }
+                }
+
+                // 천장 충돌
+                if (cy <= BUBBLE_RADIUS) {
+                    points.push({ x: cx, y: BUBBLE_RADIUS });
+                    return { points, bouncePoints };
+                }
+
+                // 보드 위 기존 행성과 충돌 체크
+                for (let r = 0; r < ROWS; r++) {
+                    const maxC = (r % 2 === 0) ? COLS : COLS - 1;
+                    for (let c = 0; c < maxC; c++) {
+                        const b = grid[r][c];
+                        if (b && Math.hypot(cx - b.x, cy - b.y) < BUBBLE_RADIUS * 1.72) {
+                            points.push({ x: cx, y: cy });
+                            return { points, bouncePoints };
+                        }
+                    }
+                }
+            }
+
+            points.push({ x: cx, y: cy });
+            return { points, bouncePoints };
+        }
+
         function draw() {
             ctx.clearRect(0, 0, WIDTH, HEIGHT);
 
@@ -612,22 +681,53 @@
             ctx.setLineDash([8, 8]);
             ctx.stroke();
             ctx.setLineDash([]);
-            ctx.fillStyle = 'rgba(252, 165, 165, 0.8)';
-            ctx.font = '12px NeoDunggeunmo, monospace';
+            ctx.fillStyle = 'rgba(252, 165, 165, 0.85)';
+            ctx.font = '12px Google Sans, Noto Sans KR, sans-serif';
             ctx.fillText('위험선', 10, deadlineY - 6);
+
+            // 라운드 초반 5발 반사 가이드 남은 횟수 표시
+            const remainGuides = Math.max(0, MAX_REFLECT_GUIDE_SHOTS - shotsInRound);
+            if (remainGuides > 0) {
+                ctx.textAlign = 'right';
+                ctx.fillStyle = 'rgba(125, 211, 252, 0.9)';
+                ctx.fillText(`반사 가이드 ${remainGuides}/${MAX_REFLECT_GUIDE_SHOTS}`, WIDTH - 10, deadlineY - 6);
+                ctx.textAlign = 'left';
+            }
             ctx.restore();
 
-            // 발사 조준선
+            // 발사 조준선 (향하는 방향으로 흐르는 점선 + 라운드 처음 5발 벽 반사 표시)
             if (!projectile && !isGameOver && !isTransitioning && currentBubble) {
+                const allowBounce = shotsInRound < MAX_REFLECT_GUIDE_SHOTS;
+                const { points, bouncePoints } = computeAimPath(currentBubble.x, currentBubble.y, allowBounce);
+
+                // 음수 오프셋으로 점선이 발사대 → 목표 방향으로 자연스럽게 흘러가게 함
+                aimDashOffset -= 0.85;
+
                 ctx.save();
                 ctx.beginPath();
-                ctx.moveTo(currentBubble.x, currentBubble.y);
-                ctx.lineTo(currentBubble.x + Math.cos(angle) * 520, currentBubble.y + Math.sin(angle) * 520);
-                ctx.strokeStyle = 'rgba(125, 211, 252, 0.25)';
-                ctx.lineWidth = 2;
-                ctx.setLineDash([6, 8]);
+                ctx.moveTo(points[0].x, points[0].y);
+                for (let i = 1; i < points.length; i++) {
+                    ctx.lineTo(points[i].x, points[i].y);
+                }
+                ctx.strokeStyle = allowBounce ? 'rgba(125, 211, 252, 0.82)' : 'rgba(148, 163, 184, 0.42)';
+                ctx.lineWidth = allowBounce ? 3 : 2.2;
+                ctx.lineCap = 'round';
+                ctx.setLineDash([7, 9]);
+                ctx.lineDashOffset = aimDashOffset;
                 ctx.stroke();
                 ctx.restore();
+
+                // 좌우 벽 반사 지점 강조 표시 (처음 5발 동안만)
+                for (const bp of bouncePoints) {
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.arc(bp.x, bp.y, 5.5, 0, Math.PI * 2);
+                    ctx.fillStyle = '#fde047';
+                    ctx.shadowColor = '#fde047';
+                    ctx.shadowBlur = 10;
+                    ctx.fill();
+                    ctx.restore();
+                }
             }
 
             // 보드 위 행성들 그리기
@@ -676,6 +776,7 @@
         function resetGame() {
             score = 0;
             level = 1;
+            shotsInRound = 0;
             isGameOver = false;
             isTransitioning = false;
             projectile = null;
@@ -709,6 +810,7 @@
 
         function shoot() {
             if (isGameOver || projectile || isTransitioning || !currentBubble) return;
+            shotsInRound += 1;
             GameFX.play('shoot');
             projectile = currentBubble;
             projectile.fire(angle);
