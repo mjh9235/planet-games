@@ -194,7 +194,7 @@
         const COLS = 8;
         const BUBBLE_RADIUS = WIDTH / COLS / 2; // 27.5px
         const SHOOTER_X = WIDTH / 2;
-        const SHOOTER_Y = HEIGHT - BUBBLE_RADIUS * 1.9;
+        const SHOOTER_Y = HEIGHT - BUBBLE_RADIUS * 2.15;
 
         const PLANETS = PlanetKit.SOLAR_PLANETS;
         const PLANET_IMAGES = PlanetKit.preloadPlanetImages(PLANETS);
@@ -638,11 +638,11 @@
                 }
             }
 
-            // 발사대 받침
+            // 발사대 받침 (하단 둥근 테두리와 겹치지 않도록 살짝 띄워서 배치)
             ctx.fillStyle = '#3b4b8a';
-            ctx.fillRect(SHOOTER_X - 28, HEIGHT - 16, 56, 16);
+            ctx.fillRect(SHOOTER_X - 28, HEIGHT - 22, 56, 14);
             ctx.fillStyle = '#60a5fa';
-            ctx.fillRect(SHOOTER_X - 22, HEIGHT - 12, 44, 6);
+            ctx.fillRect(SHOOTER_X - 22, HEIGHT - 18, 44, 6);
 
             // 날아가는 행성 또는 대기 행성
             if (projectile) projectile.draw();

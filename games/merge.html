@@ -168,6 +168,7 @@
 
         const CONTAINER_WIDTH = 400;
         const CONTAINER_HEIGHT = 580;
+        const WALL_INSET = 8; // 둥근 유리 테두리와 행성이 겹치거나 잘리지 않도록 안쪽 여백 확보
         const DROP_POSITION_Y = 48;
         const GAME_OVER_LINE_Y = 96;
 
@@ -271,13 +272,23 @@
                 ctx.save();
                 ctx.beginPath();
                 ctx.moveTo(currentPlanetBody.position.x, currentPlanetBody.position.y);
-                ctx.lineTo(currentPlanetBody.position.x, CONTAINER_HEIGHT);
+                ctx.lineTo(currentPlanetBody.position.x, CONTAINER_HEIGHT - WALL_INSET);
                 ctx.strokeStyle = 'rgba(125, 211, 252, 0.28)';
                 ctx.lineWidth = 2;
                 ctx.setLineDash([6, 6]);
                 ctx.stroke();
                 ctx.restore();
             }
+
+            // 바닥 기준선(안쪽 여백 위에 깔끔한 우주선 데크 라인)
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(WALL_INSET, CONTAINER_HEIGHT - WALL_INSET);
+            ctx.lineTo(CONTAINER_WIDTH - WALL_INSET, CONTAINER_HEIGHT - WALL_INSET);
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.28)';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+            ctx.restore();
 
             // 모든 행성 그리기
             for (const body of bodies) {
@@ -411,15 +422,15 @@
 
             runner = Runner.create();
 
-            // 보이지 않는 바닥과 좌우 벽 생성
+            // 보이지 않는 바닥과 좌우 벽 생성 (안쪽 여백 WALL_INSET만큼 안으로 들여 테두리 겹침 방지)
             const wallOptions = {
                 isStatic: true,
                 render: { visible: false }
             };
             Composite.add(engine.world, [
-                Bodies.rectangle(CONTAINER_WIDTH / 2, CONTAINER_HEIGHT + 25, CONTAINER_WIDTH + 40, 50, wallOptions),
-                Bodies.rectangle(-25, CONTAINER_HEIGHT / 2, 50, CONTAINER_HEIGHT + 40, wallOptions),
-                Bodies.rectangle(CONTAINER_WIDTH + 25, CONTAINER_HEIGHT / 2, 50, CONTAINER_HEIGHT + 40, wallOptions)
+                Bodies.rectangle(CONTAINER_WIDTH / 2, CONTAINER_HEIGHT - WALL_INSET + 25, CONTAINER_WIDTH + 40, 50, wallOptions),
+                Bodies.rectangle(WALL_INSET - 25, CONTAINER_HEIGHT / 2, 50, CONTAINER_HEIGHT + 40, wallOptions),
+                Bodies.rectangle(CONTAINER_WIDTH - WALL_INSET + 25, CONTAINER_HEIGHT / 2, 50, CONTAINER_HEIGHT + 40, wallOptions)
             ]);
 
             // 위험선 센서
@@ -450,7 +461,7 @@
             let x = (clientX - rect.left) * scaleX;
 
             const radius = PLANET_DATA[currentPlanetBody.level].radius;
-            x = Math.max(radius + 2, Math.min(CONTAINER_WIDTH - radius - 2, x));
+            x = Math.max(WALL_INSET + radius + 2, Math.min(CONTAINER_WIDTH - WALL_INSET - radius - 2, x));
             Body.setPosition(currentPlanetBody, { x, y: DROP_POSITION_Y });
         }
 
