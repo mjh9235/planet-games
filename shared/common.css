@@ -123,7 +123,7 @@ html, body {
 .top-nav-inner {
     max-width: 1040px;
     margin: 0 auto;
-    padding: 0.6rem 0.85rem;
+    padding: 0.75rem 1rem;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -203,7 +203,7 @@ html, body {
     z-index: 1;
     max-width: 1040px;
     margin: 0 auto;
-    padding: 1.25rem 1rem 2.2rem;
+    padding: 1.5rem 1rem 2rem;
 }
 
 .game-header {
@@ -630,4 +630,17 @@ html, body {
     line-height: 1.55;
     color: #cbd5e1;
     margin: 0;
+}
+
+/* 공통 하단 푸터 (모든 페이지에서 여백 일관성 유지 + 픽셀 폰트 통일 + 한 줄 고정) */
+.site-footer {
+    margin-top: 1.75rem;
+    padding: 1rem 0 0.25rem;
+    border-top: 1px solid rgba(147, 197, 253, 0.16);
+    text-align: center;
+    font-family: var(--font-pixel);
+    font-size: clamp(0.55rem, 2.2vw, 0.86rem);
+    white-space: nowrap;
+    letter-spacing: -0.01em;
+    color: var(--text-muted);
 }
