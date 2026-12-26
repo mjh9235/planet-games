@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../shared/common.css?v=5">
+    <link rel="stylesheet" href="../shared/common.css?v=6">
     <style>
         .pang-board-wrap {
             width: 100%;
@@ -300,12 +300,16 @@
                         <span id="score" class="hud-value accent-yellow">0</span>
                     </div>
 
-                    <div class="hud-stat">
-                        <span class="hud-label">남은 시간</span>
-                        <span id="time" class="hud-value accent-red">60초</span>
+                    <div class="hud-center">
+                        <div class="hud-stat" style="text-align:center;">
+                            <span class="hud-label">남은 시간</span>
+                            <span id="time" class="hud-value accent-red">60초</span>
+                        </div>
                     </div>
 
-                    <button id="top-restart-btn" class="pixel-btn secondary small" type="button">↻ 다시</button>
+                    <div class="hud-right">
+                        <button id="top-restart-btn" class="pixel-btn secondary small" type="button">↻ 다시</button>
+                    </div>
                 </div>
 
                 <div class="game-stage-frame pang-board-wrap">

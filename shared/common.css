@@ -54,6 +54,11 @@
     flex-shrink: 0;
 }
 
+html {
+    /* 페이지 높이가 달라도 스크롤바 유무로 화면이 좌우로 흔들리지 않도록 고정 */
+    scrollbar-gutter: stable;
+}
+
 html, body {
     margin: 0;
     padding: 0;
@@ -196,6 +201,10 @@ html, body {
 
 .game-header {
     text-align: center;
+    min-height: 68px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
     margin-bottom: 1rem;
 }
 
@@ -266,14 +275,28 @@ html, body {
     }
 }
 
-/* 공통 상단 HUD (점수, 단계/시간, 다음 행성, 다시 시작) */
+/* 공통 상단 HUD (세 게임 모두 동일한 높이·3단 위치로 고정) */
 .hud-bar {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(76px, auto) 1fr auto;
     align-items: center;
-    justify-content: space-between;
     gap: 0.5rem 0.75rem;
-    padding: 0.65rem 0.85rem;
+    min-height: 74px;
+    padding: 0.65rem 0.9rem;
+}
+
+.hud-center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.85rem;
+    min-width: 0;
+}
+
+.hud-right {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
 }
 
 .hud-stat {
@@ -281,6 +304,31 @@ html, body {
     flex-direction: column;
     gap: 0.15rem;
     min-width: 0;
+}
+
+.hud-preview-box {
+    width: 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    background: rgba(7, 10, 30, 0.65);
+    border: 1px solid rgba(147, 197, 253, 0.32);
+    padding: 3px;
+    flex-shrink: 0;
+}
+
+.hud-next-group {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.hud-next-name {
+    font-size: 0.82rem;
+    color: #e2e8f0;
+    white-space: nowrap;
 }
 
 .hud-label {

@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../shared/common.css?v=5">
+    <link rel="stylesheet" href="../shared/common.css?v=6">
     <style>
         #bubble-stage {
             width: 100%;
@@ -99,20 +99,24 @@
                         <span id="score" class="hud-value accent-yellow">0</span>
                     </div>
 
-                    <div class="hud-stat">
-                        <span class="hud-label">단계</span>
-                        <span id="level" class="hud-value">1</span>
-                    </div>
-
-                    <div class="next-box">
-                        <div class="hud-stat" style="text-align:right;">
-                            <span class="hud-label">다음</span>
-                            <span id="next-bubble-name" style="font-size:0.8rem; color:#e2e8f0;">수성</span>
+                    <div class="hud-center">
+                        <div class="hud-stat" style="text-align:center;">
+                            <span class="hud-label">단계</span>
+                            <span id="level" class="hud-value">1</span>
                         </div>
-                        <div id="next-bubble-preview"></div>
+
+                        <div class="hud-next-group">
+                            <div class="hud-stat" style="text-align:right;">
+                                <span class="hud-label">다음</span>
+                                <span id="next-bubble-name" class="hud-next-name">수성</span>
+                            </div>
+                            <div id="next-bubble-preview" class="hud-preview-box"></div>
+                        </div>
                     </div>
 
-                    <button id="top-restart-btn" class="pixel-btn secondary small" type="button">↻ 다시</button>
+                    <div class="hud-right">
+                        <button id="top-restart-btn" class="pixel-btn secondary small" type="button">↻ 다시</button>
+                    </div>
                 </div>
 
                 <div id="bubble-stage" class="game-stage-frame">

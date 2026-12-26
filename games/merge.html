@@ -10,7 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
     <!-- Matter.js 물리 엔진 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
-    <link rel="stylesheet" href="../shared/common.css?v=5">
+    <link rel="stylesheet" href="../shared/common.css?v=6">
     <style>
         #game-container {
             width: 100%;
@@ -55,21 +55,8 @@
         }
 
         #next-planet-display {
-            width: 46px;
-            height: 46px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 12px;
-            background: rgba(7, 10, 30, 0.65);
-            border: 1px solid rgba(147, 197, 253, 0.32);
-            padding: 3px;
-        }
-
-        .next-box {
-            display: flex;
-            align-items: center;
-            gap: 0.55rem;
+            width: 42px;
+            height: 42px;
         }
     </style>
 </head>
@@ -106,15 +93,19 @@
                         <span id="score" class="hud-value accent-yellow">0</span>
                     </div>
 
-                    <div class="next-box">
-                        <div class="hud-stat" style="text-align:right;">
-                            <span class="hud-label">다음 행성</span>
-                            <span id="next-planet-name" style="font-size:0.85rem; color:#e2e8f0;">수성</span>
+                    <div class="hud-center">
+                        <div class="hud-next-group">
+                            <div class="hud-stat" style="text-align:right;">
+                                <span class="hud-label">다음 행성</span>
+                                <span id="next-planet-name" class="hud-next-name">수성</span>
+                            </div>
+                            <div id="next-planet-display" class="hud-preview-box"></div>
                         </div>
-                        <div id="next-planet-display"></div>
                     </div>
 
-                    <button id="top-restart-btn" class="pixel-btn secondary small" type="button">↻ 다시</button>
+                    <div class="hud-right">
+                        <button id="top-restart-btn" class="pixel-btn secondary small" type="button">↻ 다시</button>
+                    </div>
                 </div>
 
                 <div id="game-container" class="game-stage-frame">
