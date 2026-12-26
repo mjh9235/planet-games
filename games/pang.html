@@ -250,6 +250,125 @@
             color: #e2e8f0;
         }
 
+        /* === 캔디크러시 스타일 우주 이벤트 폭탄 시각 효과 === */
+        .game-cell.special-laser-h {
+            border-color: rgba(253, 224, 71, 0.88);
+            box-shadow: inset 0 0 12px rgba(56, 189, 248, 0.45), 0 0 10px rgba(253, 224, 71, 0.35);
+        }
+
+        .game-cell.special-laser-h::after {
+            content: '';
+            position: absolute;
+            left: 8%;
+            right: 8%;
+            top: 50%;
+            height: 5px;
+            transform: translateY(-50%);
+            border-radius: 999px;
+            background: linear-gradient(90deg, #38bdf8, #ffffff, #fde047, #ffffff, #38bdf8);
+            box-shadow: 0 0 8px #fde047;
+            pointer-events: none;
+            z-index: 4;
+        }
+
+        .game-cell.special-laser-v {
+            border-color: rgba(253, 224, 71, 0.88);
+            box-shadow: inset 0 0 12px rgba(56, 189, 248, 0.45), 0 0 10px rgba(253, 224, 71, 0.35);
+        }
+
+        .game-cell.special-laser-v::after {
+            content: '';
+            position: absolute;
+            top: 8%;
+            bottom: 8%;
+            left: 50%;
+            width: 5px;
+            transform: translateX(-50%);
+            border-radius: 999px;
+            background: linear-gradient(180deg, #38bdf8, #ffffff, #fde047, #ffffff, #38bdf8);
+            box-shadow: 0 0 8px #fde047;
+            pointer-events: none;
+            z-index: 4;
+        }
+
+        @keyframes novaPulse {
+            0%, 100% { box-shadow: inset 0 0 12px rgba(249, 115, 22, 0.55), 0 0 10px rgba(251, 146, 60, 0.6); }
+            50% { box-shadow: inset 0 0 18px rgba(253, 224, 71, 0.8), 0 0 18px rgba(249, 115, 22, 0.9); }
+        }
+
+        .game-cell.special-nova {
+            border-color: #fb923c;
+            animation: novaPulse 1s ease-in-out infinite;
+        }
+
+        .game-cell.special-nova::after {
+            content: '💥';
+            position: absolute;
+            right: 2px;
+            bottom: 1px;
+            font-size: 0.72rem;
+            line-height: 1;
+            pointer-events: none;
+            z-index: 4;
+            filter: drop-shadow(0 0 4px #000);
+        }
+
+        @keyframes bhSpin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .game-cell.special-blackhole {
+            border-color: #c084fc;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.35) 0%, rgba(15, 23, 56, 0.85) 100%);
+            box-shadow: 0 0 14px rgba(168, 85, 247, 0.65);
+        }
+
+        .game-cell.special-blackhole svg {
+            animation: bhSpin 3.6s linear infinite;
+        }
+
+        @keyframes bombSpawnPop {
+            0% { transform: scale(0.35); filter: brightness(2.2); }
+            65% { transform: scale(1.22); filter: brightness(1.4); }
+            100% { transform: scale(1); filter: brightness(1); }
+        }
+
+        .bomb-spawn {
+            animation: bombSpawnPop 0.35s ease-out;
+        }
+
+        .beam-flash {
+            position: fixed;
+            pointer-events: none;
+            z-index: 54;
+            border-radius: 999px;
+            background: linear-gradient(90deg, rgba(56, 189, 248, 0.2), #ffffff, #fde047, #ffffff, rgba(56, 189, 248, 0.2));
+            box-shadow: 0 0 18px #38bdf8, 0 0 28px #fde047;
+            animation: beamFade 0.38s ease-out forwards;
+        }
+
+        @keyframes beamFade {
+            0% { opacity: 1; transform: scale(1); }
+            100% { opacity: 0; transform: scale(1.15); }
+        }
+
+        .nova-ring {
+            position: fixed;
+            pointer-events: none;
+            z-index: 54;
+            border-radius: 50%;
+            border: 4px solid #fde047;
+            box-shadow: 0 0 22px #f97316, inset 0 0 22px rgba(249, 115, 22, 0.6);
+            transform: translate(-50%, -50%) scale(0.25);
+            animation: novaExpand 0.42s ease-out forwards;
+        }
+
+        @keyframes novaExpand {
+            0% { opacity: 1; transform: translate(-50%, -50%) scale(0.25); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(1.35); }
+        }
+
         /* 행성팡은 오른쪽 패널이 3개이므로 데스크톱에서도 컴팩트하게 유지해 왼쪽 보드와 세로 끝을 0px로 맞춤 */
         @media (min-width: 860px) {
             .game-side-col {
@@ -376,9 +495,9 @@
                 <div class="pixel-panel side-panel">
                     <h2 class="side-panel-title">🎮 게임 방법</h2>
                     <p class="how-to-box">
-                        • 행성을 상하좌우로 밀거나(슬라이드), 붙어 있는 두 행성을 차례로 눌러 자리를 바꾸세요.<br>
-                        • 같은 행성이 3개 이상 일렬로 모이면 팡! 터지며 점수를 얻습니다.<br>
-                        • 5초 동안 움직이지 않으면 힌트 행성이 반짝입니다.
+                        • 행성을 밀거나(슬라이드) 차례로 눌러 3개 이상 맞추세요.<br>
+                        • 4개는 ⚡레이저, L/T자는 💥초신성, 5개는 🌌블랙홀 폭탄 생성!<br>
+                        • 블랙홀은 옆의 아무 행성과 바꿔도 같은 행성을 전부 폭발시킵니다.
                     </p>
                 </div>
 
@@ -514,7 +633,9 @@
             GameFX.bindSoundButton(soundBtn);
             GameFX.updateBest('pang', 0, bestScoreEl);
 
+            const BLACKHOLE_TYPE = 99;
             let grid = [];
+            let specials = []; // null | 'laserH' | 'laserV' | 'nova' | 'blackhole'
             let cells = [];
             let score = 0;
             let timeLeft = GAME_TIME_SECONDS;
@@ -627,17 +748,66 @@
                 return type;
             }
 
+            function createBlackholeSvg() {
+                return `<svg width="100" height="100" viewBox="0 0 100 100" class="planet-svg" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <radialGradient id="bh_grad" cx="50%" cy="50%" r="50%">
+                            <stop offset="0%" stop-color="#020617"/>
+                            <stop offset="46%" stop-color="#4c1d95"/>
+                            <stop offset="76%" stop-color="#38bdf8"/>
+                            <stop offset="100%" stop-color="#fde047" stop-opacity="0"/>
+                        </radialGradient>
+                    </defs>
+                    <circle cx="50" cy="50" r="46" fill="url(#bh_grad)"/>
+                    <ellipse cx="50" cy="50" rx="40" ry="13" fill="none" stroke="#fde047" stroke-width="3.5" transform="rotate(-24 50 50)"/>
+                    <ellipse cx="50" cy="50" rx="34" ry="10" fill="none" stroke="#38bdf8" stroke-width="2.5" transform="rotate(32 50 50)"/>
+                    <circle cx="50" cy="50" r="19" fill="#020617" stroke="#c4b5fd" stroke-width="3"/>
+                </svg>`;
+            }
+
+            function renderCellVisual(r, c, animateSpawn = false) {
+                const cell = cells[r][c];
+                const content = cell.querySelector('.game-cell-content');
+                const type = grid[r][c];
+                const sp = specials[r][c];
+
+                cell.classList.remove('special-laser-h', 'special-laser-v', 'special-nova', 'special-blackhole');
+
+                if (type === -1) {
+                    content.innerHTML = '';
+                    return;
+                }
+
+                if (sp === 'blackhole' || type === BLACKHOLE_TYPE) {
+                    content.innerHTML = createBlackholeSvg();
+                    cell.classList.add('special-blackhole');
+                } else {
+                    content.innerHTML = PLANET_DATA[type].createSvg();
+                    if (sp === 'laserH') cell.classList.add('special-laser-h');
+                    else if (sp === 'laserV') cell.classList.add('special-laser-v');
+                    else if (sp === 'nova') cell.classList.add('special-nova');
+                }
+
+                if (animateSpawn) {
+                    const svg = content.querySelector('svg');
+                    if (svg) svg.classList.add('bomb-spawn');
+                }
+            }
+
             function createGrid() {
                 const newGrid = [];
+                specials = [];
                 cells = [];
                 gameBoardEl.innerHTML = '';
 
                 for (let r = 0; r < GRID_SIZE; r++) {
                     const row = [];
+                    const spRow = [];
                     const cellRow = [];
                     for (let c = 0; c < GRID_SIZE; c++) {
                         const planetType = getRandomPlanetType(r, c, row, newGrid);
                         row.push(planetType);
+                        spRow.push(null);
 
                         const cell = document.createElement('div');
                         cell.className = 'game-cell';
@@ -655,6 +825,7 @@
                         cellRow.push(cell);
                     }
                     newGrid.push(row);
+                    specials.push(spRow);
                     cells.push(cellRow);
                 }
                 grid = newGrid;
@@ -730,36 +901,64 @@
                 const temp = grid[r1][c1];
                 grid[r1][c1] = grid[r2][c2];
                 grid[r2][c2] = temp;
-            }
 
-            function swapDOMContent(c1, c2) {
-                const tempHTML = c1.innerHTML;
-                c1.innerHTML = c2.innerHTML;
-                c2.innerHTML = tempHTML;
+                const tempSp = specials[r1][c1];
+                specials[r1][c1] = specials[r2][c2];
+                specials[r2][c2] = tempSp;
             }
 
             async function swapAndProcess(r1, c1, el1, r2, c2, el2) {
                 isProcessing = true;
                 selectedCell = null;
 
-                const content1 = el1.querySelector('.game-cell-content');
-                const content2 = el2.querySelector('.game-cell-content');
-
                 swapGridData(r1, c1, r2, c2);
-                swapDOMContent(content1, content2);
+                renderCellVisual(r1, c1);
+                renderCellVisual(r2, c2);
 
-                const matches = findMatches();
-                if (matches.size > 0) {
-                    await processMatchesLoop(matches);
+                const sp1 = specials[r1][c1];
+                const sp2 = specials[r2][c2];
+
+                // 🌌 블랙홀 코어는 옆의 아무 행성과 바꿔도 즉시 발동!
+                if (sp1 === 'blackhole' || sp2 === 'blackhole') {
+                    const initialClear = new Set([`${r1}-${c1}`, `${r2}-${c2}`]);
+                    let preferredColor = null;
+
+                    if (sp1 === 'blackhole' && sp2 === 'blackhole') {
+                        // 블랙홀 + 블랙홀 교체: 전체 8x8 보드 대폭발!
+                        for (let r = 0; r < GRID_SIZE; r++) {
+                            for (let c = 0; c < GRID_SIZE; c++) {
+                                initialClear.add(`${r}-${c}`);
+                            }
+                        }
+                        showToastMessage('🌌 더블 블랙홀 대폭발!', 1500);
+                    } else {
+                        preferredColor = (sp1 === 'blackhole') ? grid[r2][c2] : grid[r1][c1];
+                        for (let r = 0; r < GRID_SIZE; r++) {
+                            for (let c = 0; c < GRID_SIZE; c++) {
+                                if (grid[r][c] === preferredColor) {
+                                    initialClear.add(`${r}-${c}`);
+                                }
+                            }
+                        }
+                        showToastMessage(`🌌 블랙홀 발동! ${PLANET_DATA[preferredColor].name} 전체 흡수!`, 1400);
+                    }
+
+                    await processMatchesLoop({ clearSet: initialClear, spawns: [] }, preferredColor);
                 } else {
-                    await delay(ANIMATION_DELAY / 2);
-                    swapGridData(r1, c1, r2, c2);
-                    swapDOMContent(content1, content2);
-                    el1.classList.add('shake');
-                    el2.classList.add('shake');
-                    await delay(ANIMATION_DELAY);
-                    el1.classList.remove('shake');
-                    el2.classList.remove('shake');
+                    const analysis = analyzeMatches([{ r: r1, c: c1 }, { r: r2, c: c2 }]);
+                    if (analysis.clearSet.size > 0) {
+                        await processMatchesLoop(analysis, null);
+                    } else {
+                        await delay(ANIMATION_DELAY / 2);
+                        swapGridData(r1, c1, r2, c2);
+                        renderCellVisual(r1, c1);
+                        renderCellVisual(r2, c2);
+                        el1.classList.add('shake');
+                        el2.classList.add('shake');
+                        await delay(ANIMATION_DELAY);
+                        el1.classList.remove('shake');
+                        el2.classList.remove('shake');
+                    }
                 }
 
                 if (timeLeft <= 0) return;
@@ -772,76 +971,271 @@
                 }
             }
 
-            async function processMatchesLoop(initialMatches) {
-                let matches = initialMatches;
+            // 레이저 빔 시각 효과
+            function showLaserEffect(isHorizontal, index) {
+                const boardRect = gameBoardEl.getBoundingClientRect();
+                const cellRect = isHorizontal
+                    ? cells[index][0].getBoundingClientRect()
+                    : cells[0][index].getBoundingClientRect();
+                const beam = document.createElement('div');
+                beam.className = 'beam-flash';
+
+                if (isHorizontal) {
+                    beam.style.left = `${boardRect.left}px`;
+                    beam.style.top = `${cellRect.top + cellRect.height / 2 - 7}px`;
+                    beam.style.width = `${boardRect.width}px`;
+                    beam.style.height = '14px';
+                } else {
+                    beam.style.left = `${cellRect.left + cellRect.width / 2 - 7}px`;
+                    beam.style.top = `${boardRect.top}px`;
+                    beam.style.width = '14px';
+                    beam.style.height = `${boardRect.height}px`;
+                }
+                document.body.appendChild(beam);
+                setTimeout(() => beam.remove(), 400);
+            }
+
+            // 초신성 3x3 충격파 시각 효과
+            function showNovaEffect(r, c) {
+                const rect = cells[r][c].getBoundingClientRect();
+                const ring = document.createElement('div');
+                ring.className = 'nova-ring';
+                ring.style.left = `${rect.left + rect.width / 2}px`;
+                ring.style.top = `${rect.top + rect.height / 2}px`;
+                ring.style.width = `${rect.width * 3.1}px`;
+                ring.style.height = `${rect.height * 3.1}px`;
+                document.body.appendChild(ring);
+                setTimeout(() => ring.remove(), 440);
+            }
+
+            // 폭탄 연쇄 폭발 확장 (BFS)
+            function expandBombs(baseClearSet, spawnKeySet, preferredBlackholeColor) {
+                const expanded = new Set(baseClearSet);
+                const triggeredBombs = new Set();
+                const queue = Array.from(baseClearSet);
+                let bombTriggerCount = 0;
+
+                while (queue.length > 0) {
+                    const key = queue.shift();
+                    if (spawnKeySet.has(key) || triggeredBombs.has(key)) continue;
+
+                    const [r, c] = key.split('-').map(Number);
+                    const sp = specials[r][c];
+                    if (!sp) continue;
+
+                    triggeredBombs.add(key);
+                    bombTriggerCount += 1;
+
+                    const toAdd = [];
+                    if (sp === 'laserH') {
+                        showLaserEffect(true, r);
+                        for (let col = 0; col < GRID_SIZE; col++) toAdd.push(`${r}-${col}`);
+                    } else if (sp === 'laserV') {
+                        showLaserEffect(false, c);
+                        for (let row = 0; row < GRID_SIZE; row++) toAdd.push(`${row}-${c}`);
+                    } else if (sp === 'nova') {
+                        showNovaEffect(r, c);
+                        for (let dr = -1; dr <= 1; dr++) {
+                            for (let dc = -1; dc <= 1; dc++) {
+                                const nr = r + dr;
+                                const nc = c + dc;
+                                if (nr >= 0 && nr < GRID_SIZE && nc >= 0 && nc < GRID_SIZE) {
+                                    toAdd.push(`${nr}-${nc}`);
+                                }
+                            }
+                        }
+                    } else if (sp === 'blackhole') {
+                        let targetColor = preferredBlackholeColor;
+                        if (targetColor === null || targetColor === undefined || targetColor === BLACKHOLE_TYPE) {
+                            const counts = new Array(PLANET_COUNT).fill(0);
+                            for (let rr = 0; rr < GRID_SIZE; rr++) {
+                                for (let cc = 0; cc < GRID_SIZE; cc++) {
+                                    if (grid[rr][cc] >= 0 && grid[rr][cc] < PLANET_COUNT) counts[grid[rr][cc]]++;
+                                }
+                            }
+                            targetColor = counts.indexOf(Math.max(...counts));
+                        }
+                        for (let rr = 0; rr < GRID_SIZE; rr++) {
+                            for (let cc = 0; cc < GRID_SIZE; cc++) {
+                                if (grid[rr][cc] === targetColor) toAdd.push(`${rr}-${cc}`);
+                            }
+                        }
+                    }
+
+                    for (const nk of toAdd) {
+                        if (!expanded.has(nk)) {
+                            expanded.add(nk);
+                            queue.push(nk);
+                        }
+                    }
+                }
+
+                return { expanded, bombTriggerCount };
+            }
+
+            async function processMatchesLoop(initialAnalysis, preferredBlackholeColor = null) {
+                let analysis = initialAnalysis;
                 let comboStep = 0;
-                while (matches.size > 0) {
+
+                while (analysis.clearSet.size > 0) {
                     comboStep += 1;
+                    const spawnMap = new Map();
+                    for (const sp of analysis.spawns) {
+                        spawnMap.set(`${sp.r}-${sp.c}`, sp);
+                    }
+                    const spawnKeySet = new Set(spawnMap.keys());
+
+                    const { expanded, bombTriggerCount } = expandBombs(
+                        analysis.clearSet,
+                        spawnKeySet,
+                        comboStep === 1 ? preferredBlackholeColor : null
+                    );
 
                     // 임무 계산을 위해 지우기 전 매치된 행성 종류별 개수 집계
                     const matchedPlanetCounts = {};
-                    matches.forEach(key => {
+                    expanded.forEach(key => {
                         const [r, c] = key.split('-').map(Number);
                         const pIdx = grid[r][c];
-                        if (pIdx !== -1) {
+                        if (pIdx >= 0 && pIdx < PLANET_COUNT) {
                             matchedPlanetCounts[pIdx] = (matchedPlanetCounts[pIdx] || 0) + 1;
                         }
                     });
 
-                    updateScore(matches.size);
-                    GameFX.play(comboStep >= 2 ? 'combo' : 'pop');
-                    updateMissionProgress(matches.size, matchedPlanetCounts, comboStep >= 2);
-                    await clearMatches(matches);
+                    updateScore(expanded.size, bombTriggerCount);
+                    if (bombTriggerCount > 0) {
+                        GameFX.play('clear');
+                    } else {
+                        GameFX.play(comboStep >= 2 ? 'combo' : 'pop');
+                    }
+                    updateMissionProgress(expanded.size, matchedPlanetCounts, comboStep >= 2);
+
+                    await clearMatches(expanded, spawnMap);
                     await shiftPlanetsDown();
                     await refillGrid();
-                    matches = findMatches();
+                    analysis = analyzeMatches([]);
                 }
             }
 
-            function findMatches() {
-                const matches = new Set();
+            // 3/4/5매치 및 L·T자 교차 매치 분석 -> 이벤트 폭탄 생성 정보 계산
+            function analyzeMatches(swapTargets = []) {
+                const hRuns = [];
+                const vRuns = [];
 
+                // 가로 연속 탐색
                 for (let r = 0; r < GRID_SIZE; r++) {
-                    for (let c = 0; c < GRID_SIZE - 2; c++) {
-                        if (grid[r][c] === -1) continue;
-                        if (grid[r][c] === grid[r][c + 1] && grid[r][c] === grid[r][c + 2]) {
-                            matches.add(`${r}-${c}`);
-                            matches.add(`${r}-${c + 1}`);
-                            matches.add(`${r}-${c + 2}`);
-                            for (let k = c + 3; k < GRID_SIZE && grid[r][k] === grid[r][c]; k++) {
-                                matches.add(`${r}-${k}`);
-                            }
+                    let c = 0;
+                    while (c < GRID_SIZE) {
+                        const type = grid[r][c];
+                        if (type < 0 || type >= PLANET_COUNT) { c++; continue; }
+                        let end = c;
+                        while (end + 1 < GRID_SIZE && grid[r][end + 1] === type) end++;
+                        if (end - c + 1 >= 3) {
+                            const runCells = [];
+                            for (let k = c; k <= end; k++) runCells.push({ r, c: k });
+                            hRuns.push({ type, dir: 'H', cells: runCells });
                         }
+                        c = end + 1;
                     }
                 }
 
+                // 세로 연속 탐색
                 for (let c = 0; c < GRID_SIZE; c++) {
-                    for (let r = 0; r < GRID_SIZE - 2; r++) {
-                        if (grid[r][c] === -1) continue;
-                        if (grid[r][c] === grid[r + 1][c] && grid[r][c] === grid[r + 2][c]) {
-                            matches.add(`${r}-${c}`);
-                            matches.add(`${r + 1}-${c}`);
-                            matches.add(`${r + 2}-${c}`);
-                            for (let k = r + 3; k < GRID_SIZE && grid[k][c] === grid[r][c]; k++) {
-                                matches.add(`${k}-${c}`);
-                            }
+                    let r = 0;
+                    while (r < GRID_SIZE) {
+                        const type = grid[r][c];
+                        if (type < 0 || type >= PLANET_COUNT) { r++; continue; }
+                        let end = r;
+                        while (end + 1 < GRID_SIZE && grid[end + 1][c] === type) end++;
+                        if (end - r + 1 >= 3) {
+                            const runCells = [];
+                            for (let k = r; k <= end; k++) runCells.push({ r: k, c });
+                            vRuns.push({ type, dir: 'V', cells: runCells });
                         }
+                        r = end + 1;
                     }
                 }
 
-                return matches;
+                const allRuns = [...hRuns, ...vRuns];
+                const clearSet = new Set();
+                if (allRuns.length === 0) return { clearSet, spawns: [] };
+
+                // 겹치는 같은 색 런(run)끼리 클러스터로 묶기
+                const used = new Array(allRuns.length).fill(false);
+                const spawns = [];
+
+                for (let i = 0; i < allRuns.length; i++) {
+                    if (used[i]) continue;
+                    const clusterRuns = [];
+                    const clusterKeys = new Set();
+                    const queue = [i];
+                    used[i] = true;
+
+                    while (queue.length > 0) {
+                        const idx = queue.shift();
+                        const run = allRuns[idx];
+                        clusterRuns.push(run);
+                        run.cells.forEach(pt => {
+                            const k = `${pt.r}-${pt.c}`;
+                            clusterKeys.add(k);
+                            clearSet.add(k);
+                        });
+
+                        for (let j = 0; j < allRuns.length; j++) {
+                            if (used[j] || allRuns[j].type !== run.type) continue;
+                            const overlaps = allRuns[j].cells.some(pt => clusterKeys.has(`${pt.r}-${pt.c}`));
+                            if (overlaps) {
+                                used[j] = true;
+                                queue.push(j);
+                            }
+                        }
+                    }
+
+                    // 폭탄 생성 조건 판별
+                    const maxRunLen = Math.max(...clusterRuns.map(r => r.cells.length));
+                    const hasH = clusterRuns.some(r => r.dir === 'H');
+                    const hasV = clusterRuns.some(r => r.dir === 'V');
+
+                    let newSpecial = null;
+                    let newType = clusterRuns[0].type;
+
+                    if (maxRunLen >= 5) {
+                        newSpecial = 'blackhole';
+                        newType = BLACKHOLE_TYPE;
+                    } else if (hasH && hasV) {
+                        newSpecial = 'nova';
+                    } else if (maxRunLen === 4) {
+                        const fourRun = clusterRuns.find(r => r.cells.length === 4);
+                        newSpecial = fourRun.dir === 'H' ? 'laserH' : 'laserV';
+                    }
+
+                    if (newSpecial) {
+                        // 사용자가 방금 이동한 위치가 클러스터에 있으면 거기에 생성, 아니면 가운데 칸에 생성
+                        let spawnPt = swapTargets.find(t => clusterKeys.has(`${t.r}-${t.c}`));
+                        if (!spawnPt) {
+                            const arr = Array.from(clusterKeys).map(k => {
+                                const [rr, cc] = k.split('-').map(Number);
+                                return { r: rr, c: cc };
+                            });
+                            spawnPt = arr[Math.floor(arr.length / 2)];
+                        }
+                        spawns.push({ r: spawnPt.r, c: spawnPt.c, type: newType, special: newSpecial });
+                    }
+                }
+
+                return { clearSet, spawns };
             }
 
-            function updateScore(matchCount) {
+            function updateScore(matchCount, bombTriggerCount = 0) {
                 const basePoints = 10;
                 const bonus = Math.max(0, matchCount - 3) * 5;
-                score += (basePoints + bonus) * matchCount;
+                const bombBonus = bombTriggerCount * 150;
+                score += (basePoints + bonus) * matchCount + bombBonus;
                 scoreEl.textContent = score.toLocaleString();
                 GameFX.popScore(scoreEl);
                 GameFX.updateBest('pang', score, bestScoreEl);
             }
 
-            async function clearMatches(matches) {
+            async function clearMatches(matches, spawnMap = new Map()) {
                 const promises = [];
                 matches.forEach(key => {
                     const [r, c] = key.split('-').map(Number);
@@ -850,10 +1244,19 @@
 
                     if (planetIdx !== -1) {
                         const rect = contentEl.getBoundingClientRect();
-                        createExplosion(rect.left + rect.width / 2, rect.top + rect.height / 2, PLANET_DATA[planetIdx].particleColor);
+                        const pColor = (planetIdx >= 0 && planetIdx < PLANET_COUNT)
+                            ? PLANET_DATA[planetIdx].particleColor
+                            : '#c084fc';
+                        createExplosion(rect.left + rect.width / 2, rect.top + rect.height / 2, pColor);
                     }
 
+                    // 폭탄이 새로 생성되는 자리는 터뜨리지 않고 잠시 후 폭탄으로 변신시킴
+                    if (spawnMap.has(key)) return;
+
                     grid[r][c] = -1;
+                    specials[r][c] = null;
+                    cells[r][c].classList.remove('special-laser-h', 'special-laser-v', 'special-nova', 'special-blackhole');
+
                     const svg = contentEl.querySelector('svg');
                     if (svg) {
                         svg.classList.add('pop');
@@ -865,7 +1268,14 @@
 
                 matches.forEach(key => {
                     const [r, c] = key.split('-').map(Number);
-                    cells[r][c].querySelector('.game-cell-content').innerHTML = '';
+                    if (spawnMap.has(key)) {
+                        const sp = spawnMap.get(key);
+                        grid[r][c] = sp.type;
+                        specials[r][c] = sp.special;
+                        renderCellVisual(r, c, true);
+                    } else {
+                        cells[r][c].querySelector('.game-cell-content').innerHTML = '';
+                    }
                 });
             }
 
@@ -899,29 +1309,29 @@
                     for (let r = GRID_SIZE - 1; r >= 0; r--) {
                         if (grid[r][c] !== -1) {
                             if (emptyRow !== r) {
-                                grid[emptyRow][c] = grid[r][c];
+                                const targetRow = emptyRow;
+                                grid[targetRow][c] = grid[r][c];
                                 grid[r][c] = -1;
+                                specials[targetRow][c] = specials[r][c];
+                                specials[r][c] = null;
 
                                 const sourceContent = cells[r][c].querySelector('.game-cell-content');
-                                const targetContent = cells[emptyRow][c].querySelector('.game-cell-content');
                                 const svg = sourceContent.querySelector('svg');
 
                                 if (svg) {
-                                    const distance = (emptyRow - r) * cells[0][0].offsetHeight;
+                                    const distance = (targetRow - r) * cells[0][0].offsetHeight;
                                     svg.style.transition = 'transform 0.25s ease-in';
                                     svg.style.transform = `translateY(${distance}px)`;
 
                                     promises.push(
                                         delay(ANIMATION_DELAY).then(() => {
-                                            targetContent.innerHTML = sourceContent.innerHTML;
-                                            sourceContent.innerHTML = '';
-                                            const moved = targetContent.querySelector('svg');
-                                            if (moved) {
-                                                moved.style.transition = '';
-                                                moved.style.transform = '';
-                                            }
+                                            renderCellVisual(targetRow, c);
+                                            renderCellVisual(r, c);
                                         })
                                     );
+                                } else {
+                                    renderCellVisual(targetRow, c);
+                                    renderCellVisual(r, c);
                                 }
                             }
                             emptyRow -= 1;
@@ -939,10 +1349,10 @@
                         if (grid[r][c] === -1) {
                             const newType = Math.floor(Math.random() * PLANET_COUNT);
                             grid[r][c] = newType;
+                            specials[r][c] = null;
 
-                            const content = cells[r][c].querySelector('.game-cell-content');
-                            content.innerHTML = PLANET_DATA[newType].createSvg();
-                            const svg = content.querySelector('svg');
+                            renderCellVisual(r, c);
+                            const svg = cells[r][c].querySelector('.game-cell-content svg');
 
                             svg.style.transform = `translateY(${-(count * 90 + 90)}%)`;
                             svg.style.opacity = '0';
@@ -997,7 +1407,7 @@
 
             function checkMatchAt(r, c) {
                 const type = grid[r][c];
-                if (type === -1) return false;
+                if (type < 0 || type >= PLANET_COUNT) return false;
 
                 let hCount = 1;
                 for (let i = c - 1; i >= 0 && grid[r][i] === type; i--) hCount++;
@@ -1014,12 +1424,18 @@
                 for (let r = 0; r < GRID_SIZE; r++) {
                     for (let c = 0; c < GRID_SIZE; c++) {
                         if (c < GRID_SIZE - 1) {
+                            if (specials[r][c] === 'blackhole' || specials[r][c + 1] === 'blackhole') {
+                                return { r1: r, c1: c, r2: r, c2: c + 1 };
+                            }
                             swapGridData(r, c, r, c + 1);
                             const ok = checkMatchAt(r, c) || checkMatchAt(r, c + 1);
                             swapGridData(r, c, r, c + 1);
                             if (ok) return { r1: r, c1: c, r2: r, c2: c + 1 };
                         }
                         if (r < GRID_SIZE - 1) {
+                            if (specials[r][c] === 'blackhole' || specials[r + 1][c] === 'blackhole') {
+                                return { r1: r, c1: c, r2: r + 1, c2: c };
+                            }
                             swapGridData(r, c, r + 1, c);
                             const ok = checkMatchAt(r, c) || checkMatchAt(r + 1, c);
                             swapGridData(r, c, r + 1, c);
@@ -1041,18 +1457,23 @@
                 }
 
                 const newGrid = [];
+                const newSpecials = [];
                 for (let r = 0; r < GRID_SIZE; r++) {
                     const row = [];
+                    const spRow = [];
                     for (let c = 0; c < GRID_SIZE; c++) {
                         row.push(getRandomPlanetType(r, c, row, newGrid));
+                        spRow.push(null);
                     }
                     newGrid.push(row);
+                    newSpecials.push(spRow);
                 }
                 grid = newGrid;
+                specials = newSpecials;
 
                 for (let r = 0; r < GRID_SIZE; r++) {
                     for (let c = 0; c < GRID_SIZE; c++) {
-                        cells[r][c].querySelector('.game-cell-content').innerHTML = PLANET_DATA[grid[r][c]].createSvg();
+                        renderCellVisual(r, c);
                     }
                 }
 
