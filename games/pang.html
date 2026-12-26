@@ -214,6 +214,42 @@
             display: none;
         }
 
+        /* 게임 시작 전 대기 오버레이 (시작 버튼을 눌러야 60초 카운트다운 시작) */
+        .start-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 20;
+            background: rgba(5, 8, 26, 0.76);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 1.5rem;
+            gap: 0.75rem;
+        }
+
+        .start-overlay.hidden {
+            display: none;
+        }
+
+        .start-overlay-title {
+            margin: 0;
+            font-family: var(--font-pixel);
+            font-size: clamp(1.25rem, 3.5vw, 1.6rem);
+            color: var(--accent-yellow);
+            text-shadow: 2px 2px 0 #1e1b4b;
+        }
+
+        .start-overlay-desc {
+            margin: 0 0 0.35rem;
+            font-size: 0.9rem;
+            line-height: 1.55;
+            color: #e2e8f0;
+        }
+
         /* 행성팡은 오른쪽 패널이 3개이므로 데스크톱에서도 컴팩트하게 유지해 왼쪽 보드와 세로 끝을 0px로 맞춤 */
         @media (min-width: 860px) {
             .game-side-col {
@@ -318,6 +354,15 @@
 
                 <div class="game-stage-frame pang-board-wrap">
                     <div id="game-board"></div>
+                    <!-- 시작 버튼을 누르기 전까지 시간이 흐르지 않도록 대기 오버레이 표시 -->
+                    <div id="start-overlay" class="start-overlay">
+                        <h2 class="start-overlay-title">💥 행성팡 준비 완료!</h2>
+                        <p class="start-overlay-desc">
+                            오른쪽 우주 임무를 먼저 확인한 뒤<br>
+                            시작 버튼을 눌러 60초 도전을 시작하세요!
+                        </p>
+                        <button id="start-game-btn" class="pixel-btn" type="button">▶ 게임 시작</button>
+                    </div>
                 </div>
             </section>
 
@@ -459,6 +504,8 @@
             const topRestartBtn = document.getElementById('top-restart-btn');
             const soundBtn = document.getElementById('sound-btn');
             const toastEl = document.getElementById('toast');
+            const startOverlayEl = document.getElementById('start-overlay');
+            const startGameBtn = document.getElementById('start-game-btn');
 
             GameFX.bindSoundButton(soundBtn);
             GameFX.updateBest('pang', 0, bestScoreEl);
@@ -471,6 +518,7 @@
             let hintTimerId = null;
             let selectedCell = null;
             let isProcessing = false;
+            let isGameStarted = false;
             let currentMission = null;
             let toastTimerId = null;
 
@@ -639,7 +687,7 @@
                     suppressNextClick = false;
                     return;
                 }
-                if (isProcessing) return;
+                if (!isGameStarted || isProcessing) return;
 
                 clearHintTimer();
                 clearExistingHintEffects();
@@ -1010,13 +1058,13 @@
                     await reshuffleBoard(false);
                 } else {
                     isProcessing = false;
-                    startHintTimer();
+                    if (isGameStarted) startHintTimer();
                 }
             }
 
             // 모바일 터치 슬라이드(스와이프) & 마우스 드래그로 인접 행성 2개 즉시 교체
             gameBoardEl.addEventListener('pointerdown', (e) => {
-                if (isProcessing) return;
+                if (!isGameStarted || isProcessing) return;
                 const cellEl = e.target.closest('.game-cell');
                 if (!cellEl) return;
 
@@ -1068,14 +1116,27 @@
             gameBoardEl.addEventListener('pointerup', clearDrag);
             gameBoardEl.addEventListener('pointercancel', clearDrag);
 
+            function startGame() {
+                if (isGameStarted) return;
+                isGameStarted = true;
+                startOverlayEl.classList.add('hidden');
+                GameFX.play('pop');
+                startTimer();
+                startHintTimer();
+            }
+
             function initGame() {
                 score = 0;
                 timeLeft = GAME_TIME_SECONDS;
                 isProcessing = false;
+                isGameStarted = false;
                 selectedCell = null;
                 dragState = null;
                 suppressNextClick = false;
-                if (timerId) clearInterval(timerId);
+                if (timerId) {
+                    clearInterval(timerId);
+                    timerId = null;
+                }
                 if (toastTimerId) clearTimeout(toastTimerId);
                 clearHintTimer();
                 toastEl.classList.add('hidden');
@@ -1083,6 +1144,7 @@
                 scoreEl.textContent = '0';
                 timeEl.textContent = `${timeLeft}초`;
                 modalEl.classList.add('hidden');
+                startOverlayEl.classList.remove('hidden');
 
                 currentMission = createRandomMission();
                 renderMission();
@@ -1092,10 +1154,9 @@
                 if (findPossibleMove() === null) {
                     reshuffleBoard(false);
                 }
-                startTimer();
-                startHintTimer();
             }
 
+            startGameBtn.addEventListener('click', startGame);
             restartButton.addEventListener('click', initGame);
             topRestartBtn.addEventListener('click', initGame);
 
