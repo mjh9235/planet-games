@@ -30,7 +30,7 @@
             desc: '크레이터가 가득한 회색 암석 행성',
             createSvg: function (className = 'planet-svg') {
                 const u = nextUid('mer');
-                return `<svg viewBox="0 0 100 100" class="${className}" xmlns="http://www.w3.org/2000/svg">
+                return `<svg width="100" height="100" viewBox="0 0 100 100" class="${className}" xmlns="http://www.w3.org/2000/svg">
                     <defs>
                         <radialGradient id="${u}_base" cx="35%" cy="30%" r="70%">
                             <stop offset="0%" stop-color="#e2e8f0"/>
@@ -67,7 +67,7 @@
             desc: '두꺼운 황금빛 구름으로 덮인 행성',
             createSvg: function (className = 'planet-svg') {
                 const u = nextUid('ven');
-                return `<svg viewBox="0 0 100 100" class="${className}" xmlns="http://www.w3.org/2000/svg">
+                return `<svg width="100" height="100" viewBox="0 0 100 100" class="${className}" xmlns="http://www.w3.org/2000/svg">
                     <defs>
                         <radialGradient id="${u}_base" cx="34%" cy="30%" r="72%">
                             <stop offset="0%" stop-color="#fef3c7"/>
@@ -99,7 +99,7 @@
             desc: '푸른 바다와 초록 대륙, 흰 구름이 있는 행성',
             createSvg: function (className = 'planet-svg') {
                 const u = nextUid('ear');
-                return `<svg viewBox="0 0 100 100" class="${className}" xmlns="http://www.w3.org/2000/svg">
+                return `<svg width="100" height="100" viewBox="0 0 100 100" class="${className}" xmlns="http://www.w3.org/2000/svg">
                     <defs>
                         <radialGradient id="${u}_ocean" cx="35%" cy="30%" r="72%">
                             <stop offset="0%" stop-color="#60a5fa"/>
@@ -138,7 +138,7 @@
             desc: '붉은 사막과 하얀 극관이 특징인 행성',
             createSvg: function (className = 'planet-svg') {
                 const u = nextUid('mar');
-                return `<svg viewBox="0 0 100 100" class="${className}" xmlns="http://www.w3.org/2000/svg">
+                return `<svg width="100" height="100" viewBox="0 0 100 100" class="${className}" xmlns="http://www.w3.org/2000/svg">
                     <defs>
                         <radialGradient id="${u}_base" cx="35%" cy="30%" r="72%">
                             <stop offset="0%" stop-color="#fb923c"/>
@@ -172,7 +172,7 @@
             desc: '화려한 줄무늬와 붉은 대적점이 있는 가장 큰 행성',
             createSvg: function (className = 'planet-svg') {
                 const u = nextUid('jup');
-                return `<svg viewBox="0 0 100 100" class="${className}" xmlns="http://www.w3.org/2000/svg">
+                return `<svg width="100" height="100" viewBox="0 0 100 100" class="${className}" xmlns="http://www.w3.org/2000/svg">
                     <defs>
                         <radialGradient id="${u}_shade" cx="32%" cy="28%" r="74%">
                             <stop offset="0%" stop-color="rgba(255,255,255,0.22)"/>
@@ -212,7 +212,7 @@
             desc: '아름다운 얼음 고리를 두른 황금빛 행성',
             createSvg: function (className = 'planet-svg') {
                 const u = nextUid('sat');
-                return `<svg viewBox="0 0 100 100" class="${className}" xmlns="http://www.w3.org/2000/svg">
+                return `<svg width="100" height="100" viewBox="0 0 100 100" class="${className}" xmlns="http://www.w3.org/2000/svg">
                     <defs>
                         <radialGradient id="${u}_body" cx="35%" cy="30%" r="72%">
                             <stop offset="0%" stop-color="#fef08a"/>
@@ -254,7 +254,7 @@
             desc: '청록빛 얼음 대기와 얇은 고리를 가진 행성',
             createSvg: function (className = 'planet-svg') {
                 const u = nextUid('ura');
-                return `<svg viewBox="0 0 100 100" class="${className}" xmlns="http://www.w3.org/2000/svg">
+                return `<svg width="100" height="100" viewBox="0 0 100 100" class="${className}" xmlns="http://www.w3.org/2000/svg">
                     <defs>
                         <radialGradient id="${u}_base" cx="35%" cy="30%" r="72%">
                             <stop offset="0%" stop-color="#cffafe"/>
@@ -291,7 +291,7 @@
             desc: '깊은 파란빛과 강한 폭풍(대흑점)이 있는 행성',
             createSvg: function (className = 'planet-svg') {
                 const u = nextUid('nep');
-                return `<svg viewBox="0 0 100 100" class="${className}" xmlns="http://www.w3.org/2000/svg">
+                return `<svg width="100" height="100" viewBox="0 0 100 100" class="${className}" xmlns="http://www.w3.org/2000/svg">
                     <defs>
                         <radialGradient id="${u}_base" cx="35%" cy="30%" r="72%">
                             <stop offset="0%" stop-color="#60a5fa"/>

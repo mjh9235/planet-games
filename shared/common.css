@@ -33,6 +33,27 @@
     box-sizing: border-box;
 }
 
+/* 행성 SVG 아이콘이 모바일(특히 iOS Safari) Flex 컨테이너 안에서 0px로 줄어들지 않도록 크기 보장 */
+.w-full {
+    width: 100%;
+}
+
+.h-full {
+    height: 100%;
+}
+
+.planet-svg,
+.planet-guide-icon svg,
+.preview-planet svg,
+.atlas-icon svg,
+#next-planet-display svg,
+#next-bubble-preview svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    flex-shrink: 0;
+}
+
 html, body {
     margin: 0;
     padding: 0;
