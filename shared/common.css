@@ -1,3 +1,6 @@
+/* 본문·안내·도감 가독성용 Google Sans (+ 한국어 호환 Noto Sans KR) 로드 */
+@import url('https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap');
+
 /* =========================================================
    태양계 행성 게임 통합 웹사이트 - 공통 스타일 (우주 & 픽셀 테마)
    모든 페이지(메인 + 3개 게임)에서 동일한 인터페이스를 제공합니다.
@@ -11,9 +14,6 @@
     font-style: normal;
     font-display: swap;
 }
-
-/* 본문·안내·도감 가독성용 깔끔한 한국어 고딕 폰트 (Pretendard) 로드 */
-@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css');
 
 :root {
     --space-bg-deep: #040614;
@@ -30,7 +30,7 @@
     --text-main: #f8fafc;
     --text-muted: #94a3b8;
     --font-pixel: 'NeoDunggeunmo', 'Press Start 2P', monospace;
-    --font-body: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    --font-body: 'Google Sans', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 * {
