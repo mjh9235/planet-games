@@ -164,7 +164,7 @@
         </div>
     </div>
 
-    <script src="../shared/planets.js?v=5"></script>
+    <script src="../shared/planets.js?v=6"></script>
     <script src="../shared/game-fx.js?v=2"></script>
     <script>
         // 우주 별 배경 초기화
@@ -217,6 +217,7 @@
         let justDroppedPlanet = null;
         let dropTimer = null;
         let mergingIds = new Set();
+        let bounceSparks = []; // 행성이 바닥에 튕길 때 피어오르는 탄성 스파크 파티클
 
         function setPaused(paused) {
             if (isGameOver) return;
@@ -252,19 +253,41 @@
             });
         }
 
-        // 행성 물리 객체 생성 (행성의 암석/가스 성분과 밀도 특징에 따른 탄성·밀도 반영)
+        // 행성 물리 객체 생성 (행성의 암석/가스 성분과 밀도 특징에 따른 극적인 탄성·밀도 반영)
         function createPlanet(x, y, level) {
             const planet = PLANET_DATA[level];
-            return Bodies.circle(x, y, planet.radius, {
+            const body = Bodies.circle(x, y, planet.radius, {
                 level: level,
-                restitution: planet.restitution ?? 0.25,
-                friction: 0.5,
-                density: planet.physicsDensity ?? 0.0012,
+                restitution: planet.restitution ?? 0.35,
+                friction: 0.32,
+                frictionAir: planet.frictionAir ?? 0.005,
+                density: planet.physicsDensity ?? 0.0014,
                 label: 'planet',
                 render: {
                     visible: false
                 }
             });
+            // 충돌 시 말랑하게 눌렸다 복원되는 스쿼시·스트레치 탄성 애니메이션 상태
+            body.squash = 0;
+            body.squashVel = 0;
+            return body;
+        }
+
+        function spawnBounceSparks(x, y, color, intensity) {
+            const count = Math.min(10, Math.max(4, Math.round(intensity * 6)));
+            for (let i = 0; i < count; i++) {
+                const ang = -Math.PI * Math.random();
+                const spd = 1.5 + Math.random() * (2.5 + intensity * 2.2);
+                bounceSparks.push({
+                    x,
+                    y,
+                    vx: Math.cos(ang) * spd,
+                    vy: Math.sin(ang) * spd - 0.8,
+                    life: 1,
+                    size: 2.5 + Math.random() * 2.5,
+                    color
+                });
+            }
         }
 
         function spawnNextPlanet() {
@@ -330,7 +353,7 @@
             ctx.stroke();
             ctx.restore();
 
-            // 모든 행성 그리기
+            // 모든 행성 그리기 (충돌 시 탄성 스쿼시·스트레치 효과 적용)
             let hasDangerPlanet = false;
             for (const body of bodies) {
                 if (body.label !== 'planet') continue;
@@ -338,8 +361,24 @@
                 const img = PLANET_IMAGES[body.level];
                 const drawRadius = planet.radius * planet.drawScale;
 
+                // 스프링 감쇠로 탱글탱글하게 원래 원형으로 복원
+                if (body.squash || body.squashVel) {
+                    const stiffness = 0.22;
+                    const damping = 0.72;
+                    body.squashVel = (body.squashVel - body.squash * stiffness) * damping;
+                    body.squash += body.squashVel;
+                    if (Math.abs(body.squash) < 0.002 && Math.abs(body.squashVel) < 0.002) {
+                        body.squash = 0;
+                        body.squashVel = 0;
+                    }
+                }
+
+                const sx = 1 + (body.squash || 0);
+                const sy = 1 - (body.squash || 0) * 0.85;
+
                 ctx.save();
                 ctx.translate(body.position.x, body.position.y);
+                ctx.scale(sx, sy);
                 ctx.rotate(body.angle);
 
                 if (img && img.complete && img.naturalWidth > 0) {
@@ -359,15 +398,56 @@
 
                 ctx.restore();
             }
+
+            // 바닥 바운스 스파크 그리기
+            for (let i = bounceSparks.length - 1; i >= 0; i--) {
+                const sp = bounceSparks[i];
+                sp.x += sp.vx;
+                sp.y += sp.vy;
+                sp.vy += 0.14;
+                sp.life -= 0.055;
+                if (sp.life <= 0) {
+                    bounceSparks.splice(i, 1);
+                    continue;
+                }
+                ctx.save();
+                ctx.globalAlpha = sp.life;
+                ctx.fillStyle = sp.color;
+                ctx.beginPath();
+                ctx.arc(sp.x, sp.y, sp.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
             container.classList.toggle('danger-alert', hasDangerPlanet && !isGameOver);
         }
 
-        // 같은 행성 충돌 시 병합 처리
+        // 충돌 시 탄성 스쿼시 애니메이션 + 같은 행성 병합 처리
         function onCollisionStart(event) {
             if (isGameOver) return;
 
             for (const pair of event.pairs) {
                 const { bodyA, bodyB } = pair;
+
+                // 바닥/벽/다른 행성에 부딪힐 때 행성의 탄성에 비례한 스쿼시 & 스파크 연출
+                [bodyA, bodyB].forEach(b => {
+                    if (b.label !== 'planet' || b.isStatic) return;
+                    const impactSpeed = b.speed;
+                    if (impactSpeed > 1.8) {
+                        const planet = PLANET_DATA[b.level];
+                        const bounceFactor = planet.restitution || 0.25;
+                        const strength = Math.min(0.28, (impactSpeed / 14) * (0.14 + bounceFactor * 0.36));
+                        b.squash = Math.max(b.squash || 0, strength);
+                        b.squashVel = 0.03;
+
+                        // 가스·얼음 행성(탄성 높음)이나 강한 바닥 충돌 시 스파크 생성
+                        const other = (b === bodyA) ? bodyB : bodyA;
+                        if (other.label === 'floor' && impactSpeed > 3.2) {
+                            spawnBounceSparks(b.position.x, CONTAINER_HEIGHT - WALL_INSET, planet.particleColor, bounceFactor);
+                        }
+                    }
+                });
+
                 if (bodyA.label !== 'planet' || bodyB.label !== 'planet') continue;
                 if (bodyA.level !== bodyB.level) continue;
                 if (bodyA.level >= MAX_LEVEL) continue;
@@ -382,6 +462,7 @@
                 Composite.remove(engine.world, [bodyA, bodyB]);
 
                 const newPlanet = createPlanet(mergePos.x, mergePos.y, nextLevel);
+                newPlanet.squash = 0.22; // 합쳐진 직후 탱글하게 부풀어 오르는 탄성 효과
                 Composite.add(engine.world, newPlanet);
 
                 score += PLANET_DATA[nextLevel].score;
@@ -401,9 +482,11 @@
                     `${PLANET_DATA[nextLevel].name}! +${PLANET_DATA[nextLevel].score}`
                 );
 
+                // 진화한 행성의 탄성에 비례해 위로 통! 튀어 오르는 차별화 연출
+                const popBoost = 0.012 + (PLANET_DATA[nextLevel].restitution * 0.018);
                 Body.applyForce(newPlanet, newPlanet.position, {
-                    x: 0,
-                    y: -0.008 * newPlanet.mass
+                    x: (Math.random() - 0.5) * 0.002 * newPlanet.mass,
+                    y: -popBoost * newPlanet.mass
                 });
             }
         }
@@ -458,6 +541,7 @@
             currentPlanetBody = null;
             justDroppedPlanet = null;
             mergingIds.clear();
+            bounceSparks = [];
             if (dropTimer) clearTimeout(dropTimer);
 
             scoreEl.textContent = '0';
@@ -491,15 +575,17 @@
 
             runner = Runner.create();
 
-            // 보이지 않는 바닥과 좌우 벽 생성 (안쪽 여백 WALL_INSET만큼 안으로 들여 테두리 겹침 방지)
+            // 보이지 않는 바닥과 좌우 벽 생성 (벽 탄성은 0으로 두어 각 행성 고유의 탄성 수치가 그대로 적용되도록 함 + 위쪽 안전 천장)
             const wallOptions = {
                 isStatic: true,
+                restitution: 0,
                 render: { visible: false }
             };
             Composite.add(engine.world, [
-                Bodies.rectangle(CONTAINER_WIDTH / 2, CONTAINER_HEIGHT - WALL_INSET + 25, CONTAINER_WIDTH + 40, 50, wallOptions),
+                Bodies.rectangle(CONTAINER_WIDTH / 2, CONTAINER_HEIGHT - WALL_INSET + 25, CONTAINER_WIDTH + 40, 50, { ...wallOptions, label: 'floor' }),
                 Bodies.rectangle(WALL_INSET - 25, CONTAINER_HEIGHT / 2, 50, CONTAINER_HEIGHT + 40, wallOptions),
-                Bodies.rectangle(CONTAINER_WIDTH - WALL_INSET + 25, CONTAINER_HEIGHT / 2, 50, CONTAINER_HEIGHT + 40, wallOptions)
+                Bodies.rectangle(CONTAINER_WIDTH - WALL_INSET + 25, CONTAINER_HEIGHT / 2, 50, CONTAINER_HEIGHT + 40, wallOptions),
+                Bodies.rectangle(CONTAINER_WIDTH / 2, -60, CONTAINER_WIDTH + 40, 40, wallOptions)
             ]);
 
             // 위험선 센서

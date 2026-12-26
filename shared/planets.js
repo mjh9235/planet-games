@@ -386,14 +386,16 @@
     const MERGE_RADII = [16, 21, 26, 31, 38, 45, 52, 60];
     const MERGE_SCORES = [10, 20, 40, 80, 160, 320, 640, 1280];
     const MERGE_PHYSICS = {
-        mercury: { restitution: 0.12, physicsDensity: 0.0018, bounceLabel: '단단한 암석(낮은 탄성)' },
-        mars:    { restitution: 0.16, physicsDensity: 0.0015, bounceLabel: '암석 사막(낮은 탄성)' },
-        venus:   { restitution: 0.18, physicsDensity: 0.0017, bounceLabel: '암석·두꺼운 대기' },
-        earth:   { restitution: 0.22, physicsDensity: 0.0018, bounceLabel: '암석·바다 완충' },
-        neptune: { restitution: 0.38, physicsDensity: 0.0012, bounceLabel: '얼음·가스 거인(탄력)' },
-        uranus:  { restitution: 0.44, physicsDensity: 0.0011, bounceLabel: '가벼운 얼음·가스' },
-        saturn:  { restitution: 0.56, physicsDensity: 0.0009, bounceLabel: '가장 낮은 밀도(최대 탄성)' },
-        jupiter: { restitution: 0.48, physicsDensity: 0.0011, bounceLabel: '거대 가스 행성(높은 탄성)' }
+        // 지구형 행성: 단단한 암석·금속 → 묵직하게 착지 (낮은 탄성)
+        mercury: { restitution: 0.14, physicsDensity: 0.0022, frictionAir: 0.008, bounceLabel: '단단한 암석(묵직)' },
+        mars:    { restitution: 0.24, physicsDensity: 0.0018, frictionAir: 0.007, bounceLabel: '산화철 암석' },
+        venus:   { restitution: 0.34, physicsDensity: 0.0016, frictionAir: 0.006, bounceLabel: '두꺼운 대기 쿠션' },
+        earth:   { restitution: 0.42, physicsDensity: 0.0016, frictionAir: 0.005, bounceLabel: '바다·대기 탄력' },
+        // 목성형 행성: 가벼운 가스·얼음 거인 → 탱탱볼처럼 극적으로 통통 튐!
+        neptune: { restitution: 0.66, physicsDensity: 0.0011, frictionAir: 0.003, bounceLabel: '얼음 거인(강한 탄성)' },
+        uranus:  { restitution: 0.74, physicsDensity: 0.0010, frictionAir: 0.003, bounceLabel: '가벼운 얼음·가스' },
+        saturn:  { restitution: 0.86, physicsDensity: 0.0008, frictionAir: 0.002, bounceLabel: '최저 밀도(최강 탱탱볼!)' },
+        jupiter: { restitution: 0.78, physicsDensity: 0.0010, frictionAir: 0.002, bounceLabel: '거대 가스구(높은 탄성)' }
     };
 
     const MERGE_PLANETS = MERGE_ORDER_IDS.map((id, idx) => {
@@ -405,6 +407,7 @@
             score: MERGE_SCORES[idx],
             restitution: phys.restitution,
             physicsDensity: phys.physicsDensity,
+            frictionAir: phys.frictionAir,
             bounceLabel: phys.bounceLabel,
             // 토성/천왕성은 고리가 바깥으로 살짝 나오므로 캔버스 렌더링 시 살짝 크게 그림
             drawScale: id === 'saturn' ? 1.48 : (id === 'uranus' ? 1.24 : 1.18)
