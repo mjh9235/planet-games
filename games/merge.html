@@ -10,7 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
     <!-- Matter.js 물리 엔진 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
-    <link rel="stylesheet" href="../shared/common.css?v=12">
+    <link rel="stylesheet" href="../shared/common.css?v=13">
     <style>
         #game-container {
             width: 100%;
@@ -81,7 +81,7 @@
         <!-- 공통 게임 헤더 -->
         <header class="game-header">
             <h1 class="game-title">🪐 행성 합치기</h1>
-            <p class="game-subtitle">같은 행성끼리 부딪혀 더 큰 행성으로 진화시키세요!</p>
+            <p class="game-subtitle">같은 행성끼리 부딪혀 더 큰 행성으로 진화시키세요! <span id="quiz-level-pill" class="quiz-level-pill"></span></p>
         </header>
 
         <div class="game-layout">
@@ -132,7 +132,7 @@
                     <p class="how-to-box">
                         • 마우스나 손가락으로 좌우 위치를 정하고 클릭(터치)해 행성을 떨어뜨리세요.<br>
                         • 똑같은 행성 두 개가 만나면 한 단계 더 큰 행성으로 합쳐집니다.<br>
-                        • 행성이 빨간 위험선 위로 쌓여 멈추면 게임이 끝납니다.
+                        • <strong>10번 합칠 때마다 돌발 퀴즈!</strong> 정답 시 작은 행성 3개 제거 +200점!
                     </p>
                 </div>
 
@@ -166,6 +166,7 @@
 
     <script src="../shared/planets.js?v=9"></script>
     <script src="../shared/game-fx.js?v=2"></script>
+    <script src="../shared/quiz-kit.js?v=1"></script>
     <script>
         // 우주 별 배경 초기화
         PlanetKit.initStarfield(75);
@@ -207,8 +208,14 @@
         GameFX.updateBest('merge', 0, bestScoreEl);
         GameFX.initMobileCollapsibles();
 
+        const quizLevelPillEl = document.getElementById('quiz-level-pill');
+        if (quizLevelPillEl) {
+            quizLevelPillEl.textContent = QuizKit.getLevelInfo().badge;
+        }
+
         let engine, render, runner;
         let score = 0;
+        let mergeCount = 0;
         let currentPlanetBody = null;
         let nextPlanetLevel = 0;
         let isDropping = false;
@@ -219,15 +226,73 @@
         let mergingIds = new Set();
         let bounceSparks = []; // 행성이 바닥에 튕길 때 피어오르는 탄성 스파크 파티클
 
-        function setPaused(paused) {
+        function setPaused(paused, showOverlay = true) {
             if (isGameOver) return;
             isPaused = paused;
             if (runner) {
                 if (paused) Runner.stop(runner);
                 else Runner.run(runner, engine);
             }
-            pauseOverlay.classList.toggle('hidden', !paused);
+            pauseOverlay.classList.toggle('hidden', !(paused && showOverlay));
             pauseBtn.textContent = paused ? '▶' : '⏸';
+        }
+
+        function triggerMergeQuiz() {
+            if (isGameOver || QuizKit.isQuizOpen()) return;
+            setPaused(true, false);
+
+            QuizKit.openQuiz({
+                triggerText: `행성 ${mergeCount}회 합치기 달성!`,
+                rewardText: '작은 행성 최대 3개 제거 + 200점',
+                penaltyText: '수성 1개 추가 낙하',
+                onCorrect: () => {
+                    if (isGameOver) return;
+                    const scaleX = container.clientWidth / CONTAINER_WIDTH;
+                    const scaleY = container.clientHeight / CONTAINER_HEIGHT;
+
+                    const removable = Composite.allBodies(engine.world)
+                        .filter(b => b.label === 'planet' && !b.isStatic && b !== currentPlanetBody)
+                        .sort((a, b) => a.level - b.level)
+                        .slice(0, 3);
+
+                    removable.forEach(b => {
+                        const p = PLANET_DATA[b.level];
+                        spawnBounceSparks(b.position.x, b.position.y, p.particleColor, 1.4);
+                        Composite.remove(engine.world, b);
+                    });
+
+                    score += 200;
+                    scoreEl.textContent = score.toLocaleString();
+                    GameFX.popScore(scoreEl);
+                    GameFX.updateBest('merge', score, bestScoreEl);
+                    GameFX.spawnFloatingText(
+                        container,
+                        (CONTAINER_WIDTH / 2) * scaleX,
+                        (CONTAINER_HEIGHT * 0.38) * scaleY,
+                        removable.length > 0
+                            ? `✨ 작은 행성 ${removable.length}개 제거! +200`
+                            : '✨ 퀴즈 보너스! +200',
+                        '#4ade80'
+                    );
+                    setPaused(false);
+                },
+                onWrong: () => {
+                    if (isGameOver) return;
+                    const dropX = CONTAINER_WIDTH * (0.25 + Math.random() * 0.5);
+                    const penaltyPlanet = createPlanet(dropX, DROP_POSITION_Y + 26, 0);
+                    Composite.add(engine.world, penaltyPlanet);
+                    const scaleX = container.clientWidth / CONTAINER_WIDTH;
+                    const scaleY = container.clientHeight / CONTAINER_HEIGHT;
+                    GameFX.spawnFloatingText(
+                        container,
+                        dropX * scaleX,
+                        (DROP_POSITION_Y + 40) * scaleY,
+                        '⚠️ 수성 추가 낙하!',
+                        '#f87171'
+                    );
+                    setPaused(false);
+                }
+            });
         }
 
         // 오른쪽 행성 크기 순서 도감 채우기 (클릭 시 중2 과학 상세 모달 열기)
@@ -488,6 +553,12 @@
                     x: (Math.random() - 0.5) * 0.0012 * newPlanet.mass,
                     y: -popBoost * newPlanet.mass
                 });
+
+                // 행성 10회 합치기마다 돌발 퀴즈 노출
+                mergeCount += 1;
+                if (mergeCount % 10 === 0 && !isGameOver && !QuizKit.isQuizOpen()) {
+                    setTimeout(() => triggerMergeQuiz(), 160);
+                }
             }
         }
 
@@ -535,6 +606,7 @@
 
         function initGame() {
             score = 0;
+            mergeCount = 0;
             isDropping = false;
             isGameOver = false;
             isPaused = false;

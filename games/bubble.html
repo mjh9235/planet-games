@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../shared/common.css?v=12">
+    <link rel="stylesheet" href="../shared/common.css?v=13">
     <style>
         #bubble-stage {
             width: 100%;
@@ -87,7 +87,7 @@
         <!-- 공통 게임 헤더 -->
         <header class="game-header">
             <h1 class="game-title">🫧 행성 버블</h1>
-            <p class="game-subtitle">각도를 조준해 같은 행성 3개 이상을 모아 터뜨리세요!</p>
+            <p class="game-subtitle">각도를 조준해 같은 행성 3개 이상을 모아 터뜨리세요! <span id="quiz-level-pill" class="quiz-level-pill"></span></p>
         </header>
 
         <div class="game-layout">
@@ -141,8 +141,8 @@
                     <h2 class="side-panel-title">🎮 게임 방법</h2>
                     <p class="how-to-box">
                         • 마우스나 손가락으로 발사 방향을 정하고 클릭(터치)해 행성을 쏘세요.<br>
-                        • 벽에 튕겨서 빈틈을 노릴 수도 있습니다.<br>
-                        • 같은 행성 3개 이상이 붙으면 팡! 터지며, 떠 있는 행성도 함께 떨어집니다.
+                        • 같은 행성 3개 이상이 붙으면 팡! 터지며, 떠 있는 행성도 함께 떨어집니다.<br>
+                        • <strong>5번 터뜨릴 때마다 돌발 퀴즈!</strong> 정답 시 초신성 만능 버블 +200점!
                     </p>
                 </div>
 
@@ -174,8 +174,9 @@
         </div>
     </div>
 
-    <script src="../shared/planets.js?v=8"></script>
+    <script src="../shared/planets.js?v=9"></script>
     <script src="../shared/game-fx.js?v=2"></script>
+    <script src="../shared/quiz-kit.js?v=1"></script>
     <script>
         // 우주 별 배경 초기화
         PlanetKit.initStarfield(75);
@@ -206,6 +207,11 @@
         GameFX.updateBest('bubble', 0, bestScoreEl);
         GameFX.initMobileCollapsibles();
 
+        const quizLevelPillEl = document.getElementById('quiz-level-pill');
+        if (quizLevelPillEl) {
+            quizLevelPillEl.textContent = QuizKit.getLevelInfo().badge;
+        }
+
         // 고정 논리 해상도 (창 크기가 바뀌어도 게임이 초기화되지 않음)
         const WIDTH = 440;
         const HEIGHT = 580;
@@ -224,6 +230,7 @@
         let particles = [];
         let score = 0;
         let level = 1;
+        let popCount = 0;
         let shotsInRound = 0;
         let aimDashOffset = 0;
         let projectile = null;
@@ -235,11 +242,83 @@
         let isTransitioning = false;
         let frameId = null;
 
-        function setPaused(paused) {
+        function setPaused(paused, showOverlay = true) {
             if (isGameOver) return;
             isPaused = paused;
-            pauseOverlay.classList.toggle('hidden', !paused);
+            pauseOverlay.classList.toggle('hidden', !(paused && showOverlay));
             pauseBtn.textContent = paused ? '▶' : '⏸';
+        }
+
+        function spawnBubblePenalty(count = 2) {
+            const candidates = [];
+            // 위험선 바로 위(ROWS - 3)까지만 안전하게 배치하여 오답으로 즉시 게임오버되지 않게 함
+            const maxSafeRow = ROWS - 3;
+            for (let r = 0; r <= maxSafeRow; r++) {
+                const maxC = (r % 2 === 0) ? COLS : COLS - 1;
+                for (let c = 0; c < maxC; c++) {
+                    if (grid[r][c]) continue;
+                    // 천장이거나 인접한 기존 버블이 있는 빈 칸만 후보로 선택
+                    let hasSupport = (r === 0);
+                    if (!hasSupport) {
+                        const neighbors = getNeighbors(r, c);
+                        hasSupport = neighbors.some(n => grid[n.r][n.c]);
+                    }
+                    if (hasSupport) candidates.push({ r, c });
+                }
+            }
+            // 아래쪽 줄부터 우선 채워 가벼운 압박감 부여
+            candidates.sort((a, b) => b.r - a.r);
+            let added = 0;
+            for (let i = 0; i < candidates.length && added < count; i++) {
+                const slot = candidates[i];
+                const newType = generateBubbleType();
+                grid[slot.r][slot.c] = new Bubble(slot.r, slot.c, newType);
+                added += 1;
+            }
+            return added;
+        }
+
+        function triggerBubbleQuiz() {
+            if (isGameOver || isTransitioning || QuizKit.isQuizOpen()) return;
+            setPaused(true, false);
+
+            QuizKit.openQuiz({
+                triggerText: `행성 버블 ${popCount}회 터뜨리기 달성!`,
+                rewardText: '초신성 만능 버블 + 200점',
+                penaltyText: '행성 버블 2개 추가 생성',
+                onCorrect: () => {
+                    if (isGameOver) return;
+                    if (currentBubble) currentBubble.isSupernova = true;
+                    score += 200;
+                    scoreEl.textContent = score.toLocaleString();
+                    GameFX.popScore(scoreEl);
+                    GameFX.updateBest('bubble', score, bestScoreEl);
+                    const scaleX = bubbleStageEl.clientWidth / WIDTH;
+                    const scaleY = bubbleStageEl.clientHeight / HEIGHT;
+                    GameFX.spawnFloatingText(
+                        bubbleStageEl,
+                        SHOOTER_X * scaleX,
+                        (SHOOTER_Y - 36) * scaleY,
+                        '💥 초신성 만능 버블! +200',
+                        '#4ade80'
+                    );
+                    setPaused(false);
+                },
+                onWrong: () => {
+                    if (isGameOver) return;
+                    const added = spawnBubblePenalty(2);
+                    const scaleX = bubbleStageEl.clientWidth / WIDTH;
+                    const scaleY = bubbleStageEl.clientHeight / HEIGHT;
+                    GameFX.spawnFloatingText(
+                        bubbleStageEl,
+                        (WIDTH / 2) * scaleX,
+                        (HEIGHT * 0.45) * scaleY,
+                        added > 0 ? `⚠️ 행성 ${added}개 추가!` : '⚠️ 오답!',
+                        '#f87171'
+                    );
+                    setPaused(false);
+                }
+            });
         }
 
         // 오른쪽 행성 목록 채우기 (클릭 시 중2 과학 상세 모달 열기)
@@ -301,7 +380,7 @@
         }
 
         class Projectile {
-            constructor(type, startX, startY) {
+            constructor(type, startX, startY, isSupernova = false) {
                 this.type = type;
                 this.x = startX;
                 this.y = startY;
@@ -309,6 +388,7 @@
                 this.vy = 0;
                 this.radius = BUBBLE_RADIUS;
                 this.speed = 16;
+                this.isSupernova = isSupernova;
             }
             fire(targetAngle) {
                 this.vx = Math.cos(targetAngle) * this.speed;
@@ -326,7 +406,31 @@
                 }
             }
             draw() {
-                drawPlanet(this.x, this.y, this.radius, this.type);
+                if (this.isSupernova) {
+                    ctx.save();
+                    ctx.translate(this.x, this.y);
+                    const grad = ctx.createRadialGradient(0, 0, 4, 0, 0, this.radius * 1.15);
+                    grad.addColorStop(0, '#ffffff');
+                    grad.addColorStop(0.4, '#fde047');
+                    grad.addColorStop(0.75, '#f97316');
+                    grad.addColorStop(1, 'rgba(56, 189, 248, 0.25)');
+                    ctx.beginPath();
+                    ctx.arc(0, 0, this.radius * 1.08, 0, Math.PI * 2);
+                    ctx.fillStyle = grad;
+                    ctx.shadowColor = '#fde047';
+                    ctx.shadowBlur = 16;
+                    ctx.fill();
+                    ctx.lineWidth = 2.5;
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.stroke();
+                    ctx.font = '20px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('💥', 0, 1);
+                    ctx.restore();
+                } else {
+                    drawPlanet(this.x, this.y, this.radius, this.type);
+                }
             }
         }
 
@@ -561,42 +665,88 @@
             }
 
             if (closest) {
-                grid[closest.r][closest.c] = new Bubble(closest.r, closest.c, p.type);
+                const isSupernova = Boolean(p.isSupernova);
                 projectile = null;
 
-                const matches = findMatches(closest.r, closest.c, p.type);
-                if (matches.length >= 3) {
-                    const gained = matches.length * 10;
-                    let sumX = 0;
-                    let sumY = 0;
-                    for (const m of matches) {
-                        const b = grid[m.r][m.c];
-                        sumX += b.x;
-                        sumY += b.y;
-                        createParticles(b.x, b.y, b.type);
-                        grid[m.r][m.c] = null;
-                        score += 10;
+                if (isSupernova) {
+                    // 💥 초신성 만능 버블: 닿은 지점 주변 반경 내 모든 행성을 종류 상관없이 폭발!
+                    const centerX = (closest.c * BUBBLE_RADIUS * 2) + BUBBLE_RADIUS + (closest.r % 2) * BUBBLE_RADIUS;
+                    const centerY = (closest.r * BUBBLE_RADIUS * Math.sqrt(3)) + BUBBLE_RADIUS;
+                    const blastRadius = BUBBLE_RADIUS * 3.15;
+                    let clearedCount = 0;
+
+                    for (let r = 0; r < ROWS; r++) {
+                        const maxC = (r % 2 === 0) ? COLS : COLS - 1;
+                        for (let c = 0; c < maxC; c++) {
+                            const b = grid[r][c];
+                            if (b && Math.hypot(b.x - centerX, b.y - centerY) <= blastRadius) {
+                                createParticles(b.x, b.y, b.type);
+                                grid[r][c] = null;
+                                score += 15;
+                                clearedCount += 1;
+                            }
+                        }
                     }
+                    // 초신성 자체 폭발 파티클
+                    createParticles(centerX, centerY, 5);
                     scoreEl.textContent = score.toLocaleString();
                     GameFX.popScore(scoreEl);
                     GameFX.updateBest('bubble', score, bestScoreEl);
-                    GameFX.discoverPlanet(PLANETS[p.type].id);
-                    GameFX.play('pop');
+                    GameFX.play('clear');
 
-                    // 터진 위치에 플로팅 점수 표시
                     const scaleX = bubbleStageEl.clientWidth / WIDTH;
                     const scaleY = bubbleStageEl.clientHeight / HEIGHT;
                     GameFX.spawnFloatingText(
                         bubbleStageEl,
-                        (sumX / matches.length) * scaleX,
-                        (sumY / matches.length) * scaleY,
-                        `${PLANETS[p.type].name} +${gained}`
+                        centerX * scaleX,
+                        centerY * scaleY,
+                        `💥 초신성! +${clearedCount * 15}`,
+                        '#38bdf8'
                     );
                     removeFloatingBubbles();
                     if (checkLevelClear()) return;
-                } else if (closest.r >= ROWS - 1) {
-                    endGame();
-                    return;
+                } else {
+                    grid[closest.r][closest.c] = new Bubble(closest.r, closest.c, p.type);
+                    const matches = findMatches(closest.r, closest.c, p.type);
+                    if (matches.length >= 3) {
+                        const gained = matches.length * 10;
+                        let sumX = 0;
+                        let sumY = 0;
+                        for (const m of matches) {
+                            const b = grid[m.r][m.c];
+                            sumX += b.x;
+                            sumY += b.y;
+                            createParticles(b.x, b.y, b.type);
+                            grid[m.r][m.c] = null;
+                            score += 10;
+                        }
+                        scoreEl.textContent = score.toLocaleString();
+                        GameFX.popScore(scoreEl);
+                        GameFX.updateBest('bubble', score, bestScoreEl);
+                        GameFX.discoverPlanet(PLANETS[p.type].id);
+                        GameFX.play('pop');
+
+                        // 터진 위치에 플로팅 점수 표시
+                        const scaleX = bubbleStageEl.clientWidth / WIDTH;
+                        const scaleY = bubbleStageEl.clientHeight / HEIGHT;
+                        GameFX.spawnFloatingText(
+                            bubbleStageEl,
+                            (sumX / matches.length) * scaleX,
+                            (sumY / matches.length) * scaleY,
+                            `${PLANETS[p.type].name} +${gained}`
+                        );
+                        removeFloatingBubbles();
+                        if (checkLevelClear()) return;
+
+                        // 5번 터뜨릴 때마다 돌발 퀴즈 노출
+                        popCount += 1;
+                        if (popCount % 5 === 0 && !isGameOver && !QuizKit.isQuizOpen()) {
+                            setTimeout(() => triggerBubbleQuiz(), 160);
+                        }
+                    } else if (closest.r >= ROWS - 1) {
+                        endGame();
+                        return;
+                    }
                 }
 
                 // 위험선 근접 경고 표시 (하단 3줄 이내 도달 시)
@@ -859,6 +1009,7 @@
         function resetGame() {
             score = 0;
             level = 1;
+            popCount = 0;
             shotsInRound = 0;
             isGameOver = false;
             isPaused = false;

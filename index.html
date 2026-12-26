@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./shared/common.css?v=12">
+    <link rel="stylesheet" href="./shared/common.css?v=13">
     <style>
         .hero-box {
             text-align: center;
@@ -398,6 +398,85 @@
             gap: 0.5rem;
             flex-wrap: wrap;
         }
+
+        /* 메인 화면 초·중·고 퀴즈 난이도 선택 바 */
+        .quiz-level-panel {
+            padding: 1rem 1.15rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .quiz-level-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.4rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .quiz-level-title {
+            margin: 0;
+            font-family: var(--font-pixel);
+            font-size: 1.05rem;
+            color: var(--accent-yellow);
+        }
+
+        .quiz-level-current-desc {
+            font-size: 0.84rem;
+            color: var(--accent-cyan);
+        }
+
+        .quiz-level-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.55rem;
+        }
+
+        .quiz-level-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.25rem;
+            padding: 0.65rem 0.5rem;
+            border-radius: 14px;
+            border: 1.5px solid rgba(147, 197, 253, 0.28);
+            background: rgba(7, 10, 30, 0.52);
+            color: #cbd5e1;
+            font-family: var(--font-body);
+            cursor: pointer;
+            transition: transform 0.14s ease, border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+        }
+
+        .quiz-level-btn:hover {
+            transform: translateY(-2px);
+            border-color: var(--accent-cyan);
+            background: rgba(56, 189, 248, 0.14);
+        }
+
+        .quiz-level-btn.active {
+            border-color: var(--accent-yellow);
+            background: linear-gradient(145deg, rgba(253, 224, 71, 0.18), rgba(56, 189, 248, 0.16));
+            color: #ffffff;
+            box-shadow: 0 0 18px rgba(253, 224, 71, 0.28);
+        }
+
+        .quiz-level-btn-name {
+            font-family: var(--font-pixel);
+            font-size: clamp(0.85rem, 2vw, 1rem);
+            color: var(--accent-yellow);
+        }
+
+        .quiz-level-btn-sub {
+            font-size: clamp(0.68rem, 1.35vw, 0.78rem);
+            color: var(--text-muted);
+            text-align: center;
+            line-height: 1.35;
+        }
+
+        .quiz-level-btn.active .quiz-level-btn-sub {
+            color: #e2e8f0;
+        }
     </style>
 </head>
 <body>
@@ -411,8 +490,30 @@
             <h1 class="hero-title">태양계 행성탐험대</h1>
             <p class="hero-desc">
                 실제 태양계 행성들의 모습을 보며 즐기는 3가지 우주 퍼즐 게임!<br>
-                아래에서 원하는 게임을 골라 바로 시작해 보세요.
+                아래에서 퀴즈 수준을 고른 뒤 원하는 게임을 시작해 보세요.
             </p>
+        </section>
+
+        <!-- 초·중·고 퀴즈 수준 선택 영역 -->
+        <section class="pixel-panel quiz-level-panel" aria-label="퀴즈 난이도 선택">
+            <div class="quiz-level-header">
+                <h2 class="quiz-level-title">🎓 게임 중 돌발 퀴즈 수준 선택</h2>
+                <span id="quiz-level-desc" class="quiz-level-current-desc">중학교 수준으로 출제됩니다</span>
+            </div>
+            <div class="quiz-level-grid" id="quiz-level-buttons">
+                <button type="button" class="quiz-level-btn" data-level="elementary">
+                    <span class="quiz-level-btn-name">🌱 초등학교</span>
+                    <span class="quiz-level-btn-sub">행성 순서·크기·기초 특징</span>
+                </button>
+                <button type="button" class="quiz-level-btn" data-level="middle">
+                    <span class="quiz-level-btn-name">🔭 중학교</span>
+                    <span class="quiz-level-btn-sub">지구형·목성형·대기와 표면</span>
+                </button>
+                <button type="button" class="quiz-level-btn" data-level="high">
+                    <span class="quiz-level-btn-name">🌌 고등학교</span>
+                    <span class="quiz-level-btn-sub">성운설·탈출속도·천체 심화</span>
+                </button>
+            </div>
         </section>
 
         <!-- 3개 게임 선택 카드 -->
@@ -494,11 +595,35 @@
         </div>
     </div>
 
-    <script src="./shared/planets.js?v=8"></script>
+    <script src="./shared/planets.js?v=9"></script>
     <script src="./shared/game-fx.js?v=2"></script>
+    <script src="./shared/quiz-kit.js?v=1"></script>
     <script>
         // 우주 별 배경 초기화
         PlanetKit.initStarfield(85);
+
+        // 메인 화면 초·중·고 퀴즈 수준 선택 연동
+        const quizLevelDescEl = document.getElementById('quiz-level-desc');
+        const quizLevelBtns = document.querySelectorAll('#quiz-level-buttons .quiz-level-btn');
+
+        function renderQuizLevelSelection() {
+            const current = QuizKit.getLevelInfo();
+            quizLevelDescEl.textContent = `${current.badge} · ${current.desc}`;
+            quizLevelBtns.forEach(btn => {
+                const isActive = btn.dataset.level === current.id;
+                btn.classList.toggle('active', isActive);
+                btn.setAttribute('aria-pressed', String(isActive));
+            });
+        }
+
+        quizLevelBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                QuizKit.setLevel(btn.dataset.level);
+                renderQuizLevelSelection();
+                GameFX.play('pop');
+            });
+        });
+        renderQuizLevelSelection();
 
         const planets = PlanetKit.SOLAR_PLANETS;
         const byId = (id) => planets.find(p => p.id === id);

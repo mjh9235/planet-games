@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../shared/common.css?v=12">
+    <link rel="stylesheet" href="../shared/common.css?v=13">
     <style>
         .pang-board-wrap {
             width: 100%;
@@ -476,7 +476,7 @@
         <!-- 공통 게임 헤더 -->
         <header class="game-header">
             <h1 class="game-title">💥 행성팡</h1>
-            <p class="game-subtitle">60초 안에 이웃한 두 행성을 바꿔 3개 이상 나란히 맞추세요!</p>
+            <p class="game-subtitle">60초 안에 이웃한 두 행성을 바꿔 3개 이상 나란히 맞추세요! <span id="quiz-level-pill" class="quiz-level-pill"></span></p>
         </header>
 
         <div class="game-layout">
@@ -543,7 +543,7 @@
                     <p class="how-to-box">
                         • 행성을 밀거나(슬라이드) 차례로 눌러 3개 이상 맞추세요.<br>
                         • 4개는 ⚡레이저, L/T자는 💥초신성, 5개는 🌌블랙홀 폭탄 생성!<br>
-                        • 블랙홀은 옆의 아무 행성과 바꿔도 같은 행성을 전부 폭발시킵니다.
+                        • <strong>폭탄 생성 시 돌발 퀴즈!</strong> 정답 시 +10초 &amp; +300점 보너스!
                     </p>
                 </div>
 
@@ -584,8 +584,9 @@
     <!-- 보드 재배열 알림 -->
     <div id="toast" class="reshuffle-toast hidden">🔄 맞출 수 있는 행성이 없어 보드를 새로 섞습니다!</div>
 
-    <script src="../shared/planets.js?v=8"></script>
+    <script src="../shared/planets.js?v=9"></script>
     <script src="../shared/game-fx.js?v=2"></script>
+    <script src="../shared/quiz-kit.js?v=1"></script>
     <script>
         // 우주 별 배경 초기화
         PlanetKit.initStarfield(75);
@@ -728,7 +729,13 @@
             GameFX.updateBest('pang', 0, bestScoreEl);
             GameFX.initMobileCollapsibles();
 
+            const quizLevelPillEl = document.getElementById('quiz-level-pill');
+            if (quizLevelPillEl) {
+                quizLevelPillEl.textContent = QuizKit.getLevelInfo().badge;
+            }
+
             const BLACKHOLE_TYPE = 99;
+            const MAX_QUIZZES_PER_LEVEL = 3;
             let grid = [];
             let specials = []; // null | 'laserH' | 'laserV' | 'nova' | 'blackhole'
             let cells = [];
@@ -737,6 +744,7 @@
             let levelScore = 0;
             let scoreAtLevelStart = 0;
             let lastMissionType = null;
+            let quizzesThisLevel = 0;
             let timeLeft = GAME_TIME_SECONDS;
             let timerId = null;
             let hintTimerId = null;
@@ -747,7 +755,7 @@
             let currentMission = null;
             let toastTimerId = null;
 
-            function setPaused(paused) {
+            function setPaused(paused, showOverlay = true) {
                 if (!isGameStarted || timeLeft <= 0) return;
                 isPaused = paused;
                 if (paused) {
@@ -757,8 +765,44 @@
                     startTimer();
                     startHintTimer();
                 }
-                pauseOverlay.classList.toggle('hidden', !paused);
+                pauseOverlay.classList.toggle('hidden', !(paused && showOverlay));
                 pauseBtn.textContent = paused ? '▶' : '⏸';
+            }
+
+            function triggerPangQuiz(bombLabel) {
+                if (!isGameStarted || timeLeft <= 0 || QuizKit.isQuizOpen()) return;
+                if (quizzesThisLevel >= MAX_QUIZZES_PER_LEVEL) return;
+
+                quizzesThisLevel += 1;
+                setPaused(true, false);
+
+                QuizKit.openQuiz({
+                    triggerText: `${bombLabel} 생성! (${quizzesThisLevel}/${MAX_QUIZZES_PER_LEVEL})`,
+                    rewardText: '남은 시간 +10초 + 300점',
+                    penaltyText: '남은 시간 -3초',
+                    onCorrect: () => {
+                        if (timeLeft <= 0) return;
+                        timeLeft += 10;
+                        timeEl.textContent = `${timeLeft}초`;
+                        pangStageEl.classList.toggle('danger-alert', timeLeft <= 10 && timeLeft > 0);
+                        score += 300;
+                        levelScore += 300;
+                        scoreEl.textContent = score.toLocaleString();
+                        GameFX.popScore(scoreEl);
+                        GameFX.updateBest('pang', score, bestScoreEl);
+                        updateMissionProgress(0, {}, false, 0);
+                        showToastMessage('✨ 퀴즈 정답! 남은 시간 +10초 & +300점!', 2000);
+                        setPaused(false);
+                    },
+                    onWrong: () => {
+                        if (timeLeft <= 0) return;
+                        timeLeft = Math.max(1, timeLeft - 3);
+                        timeEl.textContent = `${timeLeft}초`;
+                        pangStageEl.classList.toggle('danger-alert', timeLeft <= 10 && timeLeft > 0);
+                        showToastMessage('⚠️ 오답 페널티! 남은 시간 -3초', 1800);
+                        setPaused(false);
+                    }
+                });
             }
 
             // 모바일 터치 슬라이드(스와이프) & 마우스 드래그 상태
@@ -1077,6 +1121,8 @@
                 const sp1 = specials[r1][c1];
                 const sp2 = specials[r2][c2];
 
+                let spawnedBombLabel = null;
+
                 // 🌌 블랙홀 코어는 옆의 아무 행성과 바꿔도 즉시 발동!
                 if (sp1 === 'blackhole' || sp2 === 'blackhole') {
                     const initialClear = new Set([`${r1}-${c1}`, `${r2}-${c2}`]);
@@ -1102,11 +1148,11 @@
                         showToastMessage(`🌌 블랙홀 발동! ${PLANET_DATA[preferredColor].name} 전체 흡수!`, 1400);
                     }
 
-                    await processMatchesLoop({ clearSet: initialClear, spawns: [] }, preferredColor);
+                    spawnedBombLabel = await processMatchesLoop({ clearSet: initialClear, spawns: [] }, preferredColor);
                 } else {
                     const analysis = analyzeMatches([{ r: r1, c: c1 }, { r: r2, c: c2 }]);
                     if (analysis.clearSet.size > 0) {
-                        await processMatchesLoop(analysis, null);
+                        spawnedBombLabel = await processMatchesLoop(analysis, null);
                     } else {
                         await delay(ANIMATION_DELAY / 2);
                         swapGridData(r1, c1, r2, c2);
@@ -1124,9 +1170,14 @@
                 isProcessing = false;
 
                 if (findPossibleMove() === null) {
-                    reshuffleBoard();
+                    await reshuffleBoard();
                 } else {
                     startHintTimer();
+                }
+
+                // 특수 폭탄이 생성되었으면 돌발 퀴즈 노출 (레벨당 최대 3회)
+                if (spawnedBombLabel && timeLeft > 0 && quizzesThisLevel < MAX_QUIZZES_PER_LEVEL) {
+                    triggerPangQuiz(spawnedBombLabel);
                 }
             }
 
@@ -1235,12 +1286,18 @@
             async function processMatchesLoop(initialAnalysis, preferredBlackholeColor = null) {
                 let analysis = initialAnalysis;
                 let comboStep = 0;
+                let spawnedBombLabel = null;
 
                 while (analysis.clearSet.size > 0) {
                     comboStep += 1;
                     const spawnMap = new Map();
                     for (const sp of analysis.spawns) {
                         spawnMap.set(`${sp.r}-${sp.c}`, sp);
+                        if (!spawnedBombLabel) {
+                            if (sp.special === 'blackhole') spawnedBombLabel = '🌌 블랙홀 폭탄';
+                            else if (sp.special === 'nova') spawnedBombLabel = '💥 초신성 폭탄';
+                            else spawnedBombLabel = '⚡ 레이저 폭탄';
+                        }
                     }
                     const spawnKeySet = new Set(spawnMap.keys());
 
@@ -1294,6 +1351,8 @@
                     await refillGrid();
                     analysis = analyzeMatches([]);
                 }
+
+                return spawnedBombLabel;
             }
 
             // 3/4/5매치 및 L·T자 교차 매치 분석 -> 이벤트 폭탄 생성 정보 계산
@@ -1748,6 +1807,7 @@
                 }
 
                 levelScore = 0;
+                quizzesThisLevel = 0;
                 timeLeft = GAME_TIME_SECONDS;
                 isProcessing = false;
                 isGameStarted = false;
