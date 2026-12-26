@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../shared/common.css?v=6">
+    <link rel="stylesheet" href="../shared/common.css?v=7">
     <style>
         .pang-board-wrap {
             width: 100%;
@@ -296,7 +296,10 @@
             <section class="game-main-col pang-main-col">
                 <div class="pixel-panel hud-bar">
                     <div class="hud-stat">
-                        <span class="hud-label">점수</span>
+                        <div class="hud-label-row">
+                            <span class="hud-label">점수</span>
+                            <span id="best-score" class="hud-best-badge">최고 0</span>
+                        </div>
                         <span id="score" class="hud-value accent-yellow">0</span>
                     </div>
 
@@ -308,6 +311,7 @@
                     </div>
 
                     <div class="hud-right">
+                        <button id="sound-btn" class="sound-btn" type="button">🔊</button>
                         <button id="top-restart-btn" class="pixel-btn secondary small" type="button">↻ 다시</button>
                     </div>
                 </div>
@@ -347,6 +351,7 @@
             <h2 class="space-modal-title">게임 종료!</h2>
             <p class="space-modal-score-label">최종 점수</p>
             <p id="modal-score" class="space-modal-score">0</p>
+            <p id="modal-best" class="space-modal-best">🏆 최고 기록: 0</p>
             <div class="commentary-box">
                 <p class="commentary-label">👾 외계인 사령관의 한마디</p>
                 <p id="commentary-text" class="commentary-text"></p>
@@ -361,7 +366,8 @@
     <!-- 보드 재배열 알림 -->
     <div id="toast" class="reshuffle-toast hidden">🔄 맞출 수 있는 행성이 없어 보드를 새로 섞습니다!</div>
 
-    <script src="../shared/planets.js?v=3"></script>
+    <script src="../shared/planets.js?v=4"></script>
+    <script src="../shared/game-fx.js?v=1"></script>
     <script>
         // 우주 별 배경 초기화
         PlanetKit.initStarfield(75);
@@ -441,15 +447,21 @@
 
             const gameBoardEl = document.getElementById('game-board');
             const scoreEl = document.getElementById('score');
+            const bestScoreEl = document.getElementById('best-score');
             const timeEl = document.getElementById('time');
             const legendEl = document.getElementById('planet-legend');
             const missionContentEl = document.getElementById('mission-content');
             const modalEl = document.getElementById('modal');
             const modalScoreEl = document.getElementById('modal-score');
+            const modalBestEl = document.getElementById('modal-best');
             const commentaryTextEl = document.getElementById('commentary-text');
             const restartButton = document.getElementById('restart-button');
             const topRestartBtn = document.getElementById('top-restart-btn');
+            const soundBtn = document.getElementById('sound-btn');
             const toastEl = document.getElementById('toast');
+
+            GameFX.bindSoundButton(soundBtn);
+            GameFX.updateBest('pang', 0, bestScoreEl);
 
             let grid = [];
             let cells = [];
@@ -524,7 +536,10 @@
                     currentMission.progress = currentMission.target;
                     currentMission.completed = true;
                     score += 500;
-                    scoreEl.textContent = score;
+                    scoreEl.textContent = score.toLocaleString();
+                    GameFX.popScore(scoreEl);
+                    GameFX.updateBest('pang', score, bestScoreEl);
+                    GameFX.play('clear');
                     showToastMessage('🎉 우주 임무 달성! 보너스 +500점!', 1900);
                 }
                 renderMission();
@@ -608,7 +623,13 @@
                 if (timerId) clearInterval(timerId);
                 clearHintTimer();
                 isProcessing = true;
-                modalScoreEl.textContent = score;
+                GameFX.play('gameover');
+                const { best, isNew } = GameFX.updateBest('pang', score, bestScoreEl);
+                modalScoreEl.textContent = score.toLocaleString();
+                modalBestEl.textContent = isNew && score > 0
+                    ? `🎉 새 최고 기록 달성! (${best.toLocaleString()}점)`
+                    : `🏆 최고 기록: ${best.toLocaleString()}점`;
+                modalBestEl.classList.toggle('new-record', isNew && score > 0);
                 commentaryTextEl.textContent = `"${getCommentary(score)}"`;
                 modalEl.classList.remove('hidden');
             }
@@ -716,6 +737,7 @@
                     });
 
                     updateScore(matches.size);
+                    GameFX.play(comboStep >= 2 ? 'combo' : 'pop');
                     updateMissionProgress(matches.size, matchedPlanetCounts, comboStep >= 2);
                     await clearMatches(matches);
                     await shiftPlanetsDown();
@@ -762,7 +784,9 @@
                 const basePoints = 10;
                 const bonus = Math.max(0, matchCount - 3) * 5;
                 score += (basePoints + bonus) * matchCount;
-                scoreEl.textContent = score;
+                scoreEl.textContent = score.toLocaleString();
+                GameFX.popScore(scoreEl);
+                GameFX.updateBest('pang', score, bestScoreEl);
             }
 
             async function clearMatches(matches) {

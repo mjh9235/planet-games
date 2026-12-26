@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../shared/common.css?v=6">
+    <link rel="stylesheet" href="../shared/common.css?v=7">
     <style>
         #bubble-stage {
             width: 100%;
@@ -95,7 +95,10 @@
             <section class="game-main-col bubble-main-col">
                 <div class="pixel-panel hud-bar">
                     <div class="hud-stat">
-                        <span class="hud-label">점수</span>
+                        <div class="hud-label-row">
+                            <span class="hud-label">점수</span>
+                            <span id="best-score" class="hud-best-badge">최고 0</span>
+                        </div>
                         <span id="score" class="hud-value accent-yellow">0</span>
                     </div>
 
@@ -115,6 +118,7 @@
                     </div>
 
                     <div class="hud-right">
+                        <button id="sound-btn" class="sound-btn" type="button">🔊</button>
                         <button id="top-restart-btn" class="pixel-btn secondary small" type="button">↻ 다시</button>
                     </div>
                 </div>
@@ -150,6 +154,7 @@
             <h2 class="space-modal-title">게임 종료!</h2>
             <p class="space-modal-score-label">최종 점수</p>
             <p id="end-score" class="space-modal-score">0</p>
+            <p id="end-best" class="space-modal-best">🏆 최고 기록: 0</p>
             <div class="space-modal-actions">
                 <button id="restart-btn" class="pixel-btn" type="button">다시 하기</button>
                 <a href="../index.html" class="pixel-btn secondary">메인으로</a>
@@ -157,7 +162,8 @@
         </div>
     </div>
 
-    <script src="../shared/planets.js?v=3"></script>
+    <script src="../shared/planets.js?v=4"></script>
+    <script src="../shared/game-fx.js?v=1"></script>
     <script>
         // 우주 별 배경 초기화
         PlanetKit.initStarfield(75);
@@ -165,15 +171,21 @@
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
         const scoreEl = document.getElementById('score');
+        const bestScoreEl = document.getElementById('best-score');
         const levelEl = document.getElementById('level');
         const nextPreviewEl = document.getElementById('next-bubble-preview');
         const nextNameEl = document.getElementById('next-bubble-name');
         const stageToastEl = document.getElementById('stage-toast');
         const gameOverModal = document.getElementById('game-over-modal');
         const endScoreEl = document.getElementById('end-score');
+        const endBestEl = document.getElementById('end-best');
         const restartBtn = document.getElementById('restart-btn');
         const topRestartBtn = document.getElementById('top-restart-btn');
+        const soundBtn = document.getElementById('sound-btn');
         const legendEl = document.getElementById('planet-legend');
+
+        GameFX.bindSoundButton(soundBtn);
+        GameFX.updateBest('bubble', 0, bestScoreEl);
 
         // 고정 논리 해상도 (창 크기가 바뀌어도 게임이 초기화되지 않음)
         const WIDTH = 440;
@@ -449,7 +461,11 @@
                     }
                 }
             }
-            if (dropped > 0) scoreEl.textContent = score;
+            if (dropped > 0) {
+                scoreEl.textContent = score.toLocaleString();
+                GameFX.popScore(scoreEl);
+                GameFX.updateBest('bubble', score, bestScoreEl);
+            }
         }
 
         function checkLevelClear() {
@@ -464,7 +480,10 @@
             level += 1;
             score += 1000;
             levelEl.textContent = level;
-            scoreEl.textContent = score;
+            scoreEl.textContent = score.toLocaleString();
+            GameFX.popScore(scoreEl);
+            GameFX.updateBest('bubble', score, bestScoreEl);
+            GameFX.play('clear');
 
             stageToastEl.textContent = `${level - 1}단계 클리어! +1000점`;
             stageToastEl.classList.remove('hidden');
@@ -513,7 +532,10 @@
                         grid[m.r][m.c] = null;
                         score += 10;
                     }
-                    scoreEl.textContent = score;
+                    scoreEl.textContent = score.toLocaleString();
+                    GameFX.popScore(scoreEl);
+                    GameFX.updateBest('bubble', score, bestScoreEl);
+                    GameFX.play('pop');
                     removeFloatingBubbles();
                     if (checkLevelClear()) return;
                 } else if (closest.r >= ROWS - 1) {
@@ -552,7 +574,13 @@
 
         function endGame() {
             isGameOver = true;
-            endScoreEl.textContent = score;
+            GameFX.play('gameover');
+            const { best, isNew } = GameFX.updateBest('bubble', score, bestScoreEl);
+            endScoreEl.textContent = score.toLocaleString();
+            endBestEl.textContent = isNew && score > 0
+                ? `🎉 새 최고 기록 달성! (${best.toLocaleString()}점)`
+                : `🏆 최고 기록: ${best.toLocaleString()}점`;
+            endBestEl.classList.toggle('new-record', isNew && score > 0);
             gameOverModal.classList.remove('hidden');
         }
 
@@ -681,6 +709,7 @@
 
         function shoot() {
             if (isGameOver || projectile || isTransitioning || !currentBubble) return;
+            GameFX.play('shoot');
             projectile = currentBubble;
             projectile.fire(angle);
             currentBubble = null;
