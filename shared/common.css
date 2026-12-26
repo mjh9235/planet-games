@@ -225,6 +225,14 @@ html, body {
     letter-spacing: 0.05em;
 }
 
+.game-title .title-icon {
+    width: 1.15em;
+    height: 1.15em;
+    vertical-align: -0.18em;
+    display: inline-block;
+    margin-right: 0.12em;
+}
+
 .game-subtitle {
     margin: 0;
     font-size: 0.92rem;
