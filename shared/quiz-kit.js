@@ -496,12 +496,69 @@
         ]
     };
 
-    // 직전 출제 문제만 연속 중복 방지하며, 선택한 수준 안에서 매번 완전 무작위 출제
-    const lastQuestionIdxByLevel = {
-        elementary: -1,
-        middle: -1,
-        high: -1
-    };
+    // 비복원 무작위 순환 덱 + 주제(행성) 분산 출제 (새로고침·게임 이동 시에도 골고루 출제, 숫자 인덱스만 저장)
+    const DECK_KEY = 'planet_quiz_deck_v2';
+
+    function inferTopic(item) {
+        if (item.planetId) return item.planetId;
+        const text = `${item.q} ${item.explain}`;
+        if (text.includes('수성')) return 'mercury';
+        if (text.includes('금성')) return 'venus';
+        if (text.includes('지구') && !text.includes('지구형')) return 'earth';
+        if (text.includes('화성')) return 'mars';
+        if (text.includes('목성') && !text.includes('목성형')) return 'jupiter';
+        if (text.includes('토성')) return 'saturn';
+        if (text.includes('천왕성')) return 'uranus';
+        if (text.includes('해왕성')) return 'neptune';
+        if (text.includes('태양') || text.includes('흑점')) return 'sun';
+        return 'general';
+    }
+
+    function loadDecks() {
+        try {
+            const raw = localStorage.getItem(DECK_KEY);
+            const parsed = raw ? JSON.parse(raw) : null;
+            if (parsed && typeof parsed === 'object') return parsed;
+        } catch (_) {}
+        return {};
+    }
+
+    function saveDecks(decks) {
+        try {
+            localStorage.setItem(DECK_KEY, JSON.stringify(decks));
+        } catch (_) {}
+    }
+
+    // 같은 행성/유사 주제가 연달아 나오지 않도록 분산 배치하는 무작위 셔플 덱 생성기
+    function buildBalancedDeck(pool, avoidFirstIdx = -1, avoidFirstTopic = '') {
+        const indices = pool.map((_, i) => i);
+        // 1차 완전 무작위 Fisher-Yates 셔플
+        for (let i = indices.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [indices[i], indices[j]] = [indices[j], indices[i]];
+        }
+
+        // 2차 인접 동일 주제(행성) 분산 재배치
+        const arranged = [];
+        const remaining = indices.slice();
+        let prevTopic = avoidFirstTopic;
+
+        while (remaining.length > 0) {
+            let pickPos = remaining.findIndex(idx => {
+                if (arranged.length === 0 && idx === avoidFirstIdx) return false;
+                return inferTopic(pool[idx]) !== prevTopic;
+            });
+            if (pickPos === -1) {
+                pickPos = remaining.findIndex(idx => !(arranged.length === 0 && idx === avoidFirstIdx));
+            }
+            if (pickPos === -1) pickPos = 0;
+
+            const chosenIdx = remaining.splice(pickPos, 1)[0];
+            arranged.push(chosenIdx);
+            prevTopic = inferTopic(pool[chosenIdx]);
+        }
+        return arranged;
+    }
 
     function getLevel() {
         try {
@@ -526,11 +583,26 @@
     function nextQuestion(levelId) {
         const lv = levelId && QUIZ_BANK[levelId] ? levelId : getLevel();
         const pool = QUIZ_BANK[lv];
-        let pickedIdx = Math.floor(Math.random() * pool.length);
-        if (pool.length > 1 && pickedIdx === lastQuestionIdxByLevel[lv]) {
-            pickedIdx = (pickedIdx + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length;
+        const decks = loadDecks();
+        let state = decks[lv];
+
+        if (!state || !Array.isArray(state.queue) || state.queue.length === 0) {
+            const lastIdx = state && Number.isInteger(state.lastIdx) ? state.lastIdx : -1;
+            const lastTopic = lastIdx >= 0 && pool[lastIdx] ? inferTopic(pool[lastIdx]) : '';
+            state = {
+                queue: buildBalancedDeck(pool, lastIdx, lastTopic),
+                lastIdx
+            };
         }
-        lastQuestionIdxByLevel[lv] = pickedIdx;
+
+        // 큐 맨 앞에서 꺼내어 한 바퀴(24문항) 모두 출제될 때까지 중복 없이 골고루 순환
+        let pickedIdx = state.queue.shift();
+        if (!Number.isInteger(pickedIdx) || pickedIdx < 0 || pickedIdx >= pool.length) {
+            pickedIdx = 0;
+        }
+        state.lastIdx = pickedIdx;
+        decks[lv] = state;
+        saveDecks(decks);
 
         // 보기 순서도 매번 무작위로 섞어 출제
         const base = pool[pickedIdx];
