@@ -269,6 +269,19 @@
         let shotsInRound = 0;
         let shotsUntilDrop = 7;
         let missStreak = 0;
+        let rowParity = 0; // 천장 1줄 하강 시 0 <-> 1 토글해 기존 행성 X좌표·벌집 배치를 100% 그대로 유지
+
+        function isOddRow(r) {
+            return ((r + rowParity) % 2) !== 0;
+        }
+
+        function getMaxCols(r) {
+            return isOddRow(r) ? COLS - 1 : COLS;
+        }
+
+        function getRowOffsetX(r) {
+            return isOddRow(r) ? BUBBLE_RADIUS : 0;
+        }
         let aimDashOffset = 0;
         let projectile = null;
         let currentBubble = null;
@@ -291,7 +304,7 @@
             // 위험선 바로 위(ROWS - 3)까지만 안전하게 배치하여 오답으로 즉시 게임오버되지 않게 함
             const maxSafeRow = ROWS - 3;
             for (let r = 0; r <= maxSafeRow; r++) {
-                const maxC = (r % 2 === 0) ? COLS : COLS - 1;
+                const maxC = getMaxCols(r);
                 for (let c = 0; c < maxC; c++) {
                     if (grid[r][c]) continue;
                     // 천장이거나 인접한 기존 버블이 있는 빈 칸만 후보로 선택
@@ -413,7 +426,7 @@
                 this.c = c;
                 this.type = type;
                 this.frozen = frozen;
-                this.x = (this.c * BUBBLE_RADIUS * 2) + BUBBLE_RADIUS + (this.r % 2) * BUBBLE_RADIUS;
+                this.x = (this.c * BUBBLE_RADIUS * 2) + BUBBLE_RADIUS + getRowOffsetX(this.r);
                 this.y = (this.r * BUBBLE_RADIUS * Math.sqrt(3)) + BUBBLE_RADIUS;
             }
             draw() {
@@ -524,6 +537,7 @@
         }
 
         function createGrid() {
+            rowParity = 0;
             grid = [];
             for (let r = 0; r < ROWS; r++) {
                 grid[r] = new Array(COLS).fill(null);
@@ -538,14 +552,14 @@
 
             if (patternType === 0) {
                 for (let r = 0; r < 5; r++) {
-                    const maxC = (r % 2 === 0) ? COLS : COLS - 1;
+                    const maxC = getMaxCols(r);
                     for (let c = 0; c < maxC; c++) {
                         grid[r][c] = makeBubble(r, c);
                     }
                 }
             } else if (patternType === 1) {
                 for (let r = 0; r < 6; r++) {
-                    const maxC = (r % 2 === 0) ? COLS : COLS - 1;
+                    const maxC = getMaxCols(r);
                     const startC = Math.floor(r / 2);
                     const endC = maxC - Math.floor(r / 2);
                     for (let c = startC; c < endC; c++) {
@@ -554,7 +568,7 @@
                 }
             } else if (patternType === 2) {
                 for (let r = 0; r < 6; r++) {
-                    const maxC = (r % 2 === 0) ? COLS : COLS - 1;
+                    const maxC = getMaxCols(r);
                     for (let c = 0; c < maxC; c++) {
                         if (r >= 2 && r <= 4 && c >= 2 && c <= 4) continue;
                         grid[r][c] = makeBubble(r, c);
@@ -562,7 +576,7 @@
                 }
             } else if (patternType === 3) {
                 for (let r = 0; r < 6; r++) {
-                    const maxC = (r % 2 === 0) ? COLS : COLS - 1;
+                    const maxC = getMaxCols(r);
                     for (let c = 0; c < maxC; c++) {
                         const isCross = (c === Math.floor(r / 2)) || (c === maxC - 1 - Math.floor(r / 2)) || r === 0 || r === 5;
                         if (isCross) grid[r][c] = makeBubble(r, c);
@@ -571,7 +585,7 @@
             } else {
                 // 5단계(가로 줄무늬 + 기둥 패턴): 홀수 줄에 좌·중·우 기둥을 두어 2·4줄이 천장과 단절되어 한꺼번에 떨어지지 않도록 연결
                 for (let r = 0; r < 6; r++) {
-                    const maxC = (r % 2 === 0) ? COLS : COLS - 1;
+                    const maxC = getMaxCols(r);
                     if (r % 2 === 0) {
                         for (let c = 0; c < maxC; c++) {
                             grid[r][c] = makeBubble(r, c);
@@ -593,7 +607,7 @@
             let unfrozen = 0;
             let lowestFrozen = null;
             for (let r = 0; r < ROWS; r++) {
-                const maxC = (r % 2 === 0) ? COLS : COLS - 1;
+                const maxC = getMaxCols(r);
                 for (let c = 0; c < maxC; c++) {
                     const b = grid[r][c];
                     if (!b) continue;
@@ -627,30 +641,31 @@
             return thawed;
         }
 
-        // 천장 1줄 하강 (새 행성 줄이 위에서 밀고 내려옴)
+        // 천장 1줄 하강 (rowParity를 토글해 기존 행성들의 X좌표·개수·배치를 단 1개도 바꾸지 않고 수직 그대로 1줄 아래로 이동!)
         function dropCeilingRow(reasonText = '⬇️ 천장 하강!') {
+            const oldParity = rowParity;
             const newGrid = Array.from({ length: ROWS }, () => new Array(COLS).fill(null));
             let hitDeadline = false;
 
+            // 패리티를 먼저 반전시켜야 r -> r+1 이동 시 (r+1 + newParity) % 2 === (r + oldParity) % 2 가 되어 X좌표와 칸 수가 100% 동일 유지됨
+            rowParity = 1 - oldParity;
+
             for (let r = ROWS - 2; r >= 0; r--) {
-                const oldMaxC = (r % 2 === 0) ? COLS : COLS - 1;
                 const newR = r + 1;
-                const newMaxC = (newR % 2 === 0) ? COLS : COLS - 1;
-                for (let c = 0; c < oldMaxC; c++) {
+                const rowCols = getMaxCols(newR); // 이전 r줄의 칸 수와 정확히 일치
+                for (let c = 0; c < rowCols; c++) {
                     const b = grid[r][c];
                     if (!b) continue;
-                    const safeC = Math.min(c, newMaxC - 1);
-                    if (!newGrid[newR][safeC]) {
-                        newGrid[newR][safeC] = new Bubble(newR, safeC, b.type, b.frozen);
-                        if (newR >= ROWS - 1) hitDeadline = true;
-                    }
+                    newGrid[newR][c] = new Bubble(newR, c, b.type, b.frozen);
+                    if (newR >= ROWS - 1) hitDeadline = true;
                 }
             }
 
-            // 맨 윗줄(r=0)에 새 행성 줄 채우기
+            // 맨 윗줄(r=0)에만 새 행성 1줄 추가
             const activeKinds = Math.min(PLANETS.length, 5 + Math.floor((level - 1) / 2));
             const frozenChance = level >= 2 ? 0.18 : 0;
-            for (let c = 0; c < COLS; c++) {
+            const topCols = getMaxCols(0);
+            for (let c = 0; c < topCols; c++) {
                 const t = Math.floor(Math.random() * activeKinds);
                 newGrid[0][c] = new Bubble(0, c, t, Math.random() < frozenChance);
             }
@@ -675,7 +690,7 @@
         function generateBubbleType() {
             const existing = new Set();
             for (let r = 0; r < ROWS; r++) {
-                const maxC = (r % 2 === 0) ? COLS : COLS - 1;
+                const maxC = getMaxCols(r);
                 for (let c = 0; c < maxC; c++) {
                     if (grid[r][c]) existing.add(grid[r][c].type);
                 }
@@ -688,7 +703,7 @@
         }
 
         function getNeighbors(r, c) {
-            const dirs = (r % 2 === 0)
+            const dirs = !isOddRow(r)
                 ? [[-1, -1], [-1, 0], [0, -1], [0, 1], [1, -1], [1, 0]]
                 : [[-1, 0], [-1, 1], [0, -1], [0, 1], [1, 0], [1, 1]];
 
@@ -697,7 +712,7 @@
                 const nr = r + dr;
                 const nc = c + dc;
                 if (nr >= 0 && nr < ROWS && nc >= 0) {
-                    const maxC = (nr % 2 === 0) ? COLS : COLS - 1;
+                    const maxC = getMaxCols(nr);
                     if (nc < maxC) list.push({ r: nr, c: nc });
                 }
             }
@@ -728,7 +743,7 @@
             const visited = new Set();
             const queue = [];
 
-            for (let c = 0; c < COLS; c++) {
+            for (let c = 0; c < getMaxCols(0); c++) {
                 if (grid[0][c]) {
                     queue.push({ r: 0, c });
                     visited.add(`0,${c}`);
@@ -748,7 +763,7 @@
 
             let dropped = 0;
             for (let r = 0; r < ROWS; r++) {
-                const maxC = (r % 2 === 0) ? COLS : COLS - 1;
+                const maxC = getMaxCols(r);
                 for (let c = 0; c < maxC; c++) {
                     if (grid[r][c] && !visited.has(`${r},${c}`)) {
                         const b = grid[r][c];
@@ -768,7 +783,7 @@
 
         function checkLevelClear() {
             for (let r = 0; r < ROWS; r++) {
-                const maxC = (r % 2 === 0) ? COLS : COLS - 1;
+                const maxC = getMaxCols(r);
                 for (let c = 0; c < maxC; c++) {
                     if (grid[r][c]) return false;
                 }
@@ -807,10 +822,10 @@
             let minDist = Infinity;
 
             for (let r = 0; r < ROWS; r++) {
-                const maxC = (r % 2 === 0) ? COLS : COLS - 1;
+                const maxC = getMaxCols(r);
                 for (let c = 0; c < maxC; c++) {
                     if (!grid[r][c]) {
-                        const gx = (c * BUBBLE_RADIUS * 2) + BUBBLE_RADIUS + (r % 2) * BUBBLE_RADIUS;
+                        const gx = (c * BUBBLE_RADIUS * 2) + BUBBLE_RADIUS + getRowOffsetX(r);
                         const gy = (r * BUBBLE_RADIUS * Math.sqrt(3)) + BUBBLE_RADIUS;
                         const dist = Math.hypot(p.x - gx, p.y - gy);
                         if (dist < minDist) {
@@ -828,13 +843,13 @@
 
                 if (isSupernova) {
                     // 💥 초신성 만능 버블: 닿은 지점 주변 반경 내 모든 행성(얼음 포함)을 종류 상관없이 폭발!
-                    const centerX = (closest.c * BUBBLE_RADIUS * 2) + BUBBLE_RADIUS + (closest.r % 2) * BUBBLE_RADIUS;
+                    const centerX = (closest.c * BUBBLE_RADIUS * 2) + BUBBLE_RADIUS + getRowOffsetX(closest.r);
                     const centerY = (closest.r * BUBBLE_RADIUS * Math.sqrt(3)) + BUBBLE_RADIUS;
                     const blastRadius = BUBBLE_RADIUS * 3.15;
                     const clearedCells = [];
 
                     for (let r = 0; r < ROWS; r++) {
-                        const maxC = (r % 2 === 0) ? COLS : COLS - 1;
+                        const maxC = getMaxCols(r);
                         for (let c = 0; c < maxC; c++) {
                             const b = grid[r][c];
                             if (b && Math.hypot(b.x - centerX, b.y - centerY) <= blastRadius) {
@@ -925,7 +940,7 @@
                 // 위험선 근접 경고 표시 (하단 3줄 이내 도달 시)
                 let nearDanger = false;
                 for (let r = ROWS - 3; r < ROWS; r++) {
-                    const maxC = (r % 2 === 0) ? COLS : COLS - 1;
+                    const maxC = getMaxCols(r);
                     for (let c = 0; c < maxC; c++) {
                         if (grid[r][c]) nearDanger = true;
                     }
@@ -947,7 +962,7 @@
             }
 
             for (let r = 0; r < ROWS; r++) {
-                const maxC = (r % 2 === 0) ? COLS : COLS - 1;
+                const maxC = getMaxCols(r);
                 for (let c = 0; c < maxC; c++) {
                     const b = grid[r][c];
                     if (b) {
@@ -1058,7 +1073,7 @@
 
                 // 보드 위 기존 행성과 충돌 체크 (행성 표면까지 정확히 닿도록)
                 for (let r = 0; r < ROWS; r++) {
-                    const maxC = (r % 2 === 0) ? COLS : COLS - 1;
+                    const maxC = getMaxCols(r);
                     for (let c = 0; c < maxC; c++) {
                         const b = grid[r][c];
                         if (b && Math.hypot(cx - b.x, cy - b.y) < BUBBLE_RADIUS * 1.72) {
@@ -1138,7 +1153,7 @@
 
             // 보드 위 행성들 그리기
             for (let r = 0; r < ROWS; r++) {
-                const maxC = (r % 2 === 0) ? COLS : COLS - 1;
+                const maxC = getMaxCols(r);
                 for (let c = 0; c < maxC; c++) {
                     if (grid[r][c]) grid[r][c].draw();
                 }
