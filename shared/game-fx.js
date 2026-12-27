@@ -8,6 +8,8 @@
 (function (global) {
     const SOUND_KEY = 'planet_explorer_sound_on';
     const DISCOVERED_KEY = 'planet_explorer_discovered_v1';
+    const QUIZ_STATS_KEY = 'planet_explorer_quiz_stats_v1';
+    const ACHIEVE_KEY = 'planet_explorer_achievements_v1';
     let audioCtx = null;
     let soundEnabled = true;
 
@@ -209,7 +211,67 @@
         try {
             localStorage.setItem(DISCOVERED_KEY, JSON.stringify(list));
         } catch (_) {}
+        if (list.length >= 8) {
+            unlockAchievement('all_planets');
+        }
         return true;
+    }
+
+    function getQuizLifetimeStats() {
+        try {
+            const raw = localStorage.getItem(QUIZ_STATS_KEY);
+            const parsed = raw ? JSON.parse(raw) : null;
+            const total = parsed && Number.isFinite(parsed.total) ? parsed.total : 0;
+            const correct = parsed && Number.isFinite(parsed.correct) ? parsed.correct : 0;
+            const rate = total > 0 ? Math.round((correct / total) * 100) : 0;
+            return { total, correct, rate };
+        } catch (_) {
+            return { total: 0, correct: 0, rate: 0 };
+        }
+    }
+
+    function recordQuizResult(isCorrect) {
+        const stats = getQuizLifetimeStats();
+        stats.total += 1;
+        if (isCorrect) stats.correct += 1;
+        try {
+            localStorage.setItem(QUIZ_STATS_KEY, JSON.stringify({ total: stats.total, correct: stats.correct }));
+        } catch (_) {}
+        if (stats.correct >= 3) {
+            unlockAchievement('quiz_3');
+        }
+        return getQuizLifetimeStats();
+    }
+
+    function getAchievements() {
+        try {
+            const raw = localStorage.getItem(ACHIEVE_KEY);
+            const arr = raw ? JSON.parse(raw) : [];
+            return Array.isArray(arr) ? arr : [];
+        } catch (_) {
+            return [];
+        }
+    }
+
+    function unlockAchievement(id) {
+        if (!id) return false;
+        const list = getAchievements();
+        if (list.includes(id)) return false;
+        list.push(id);
+        try {
+            localStorage.setItem(ACHIEVE_KEY, JSON.stringify(list));
+        } catch (_) {}
+        return true;
+    }
+
+    function getExplorerRank() {
+        const ach = getAchievements().length;
+        const found = getDiscoveredPlanets().length;
+        const score = ach * 2 + (found >= 8 ? 2 : (found >= 4 ? 1 : 0));
+        if (score >= 9) return '은하 마스터';
+        if (score >= 6) return '태양계 사령관';
+        if (score >= 3) return '우주 항해사';
+        return '수습 탐험가';
     }
 
     // 게임 화면 어디서든 행성을 클릭하면 중2 과학 3문단 상세 모달을 열어주는 공용 모달
@@ -301,6 +363,11 @@
         initMobileCollapsibles,
         getDiscoveredPlanets,
         discoverPlanet,
+        getQuizLifetimeStats,
+        recordQuizResult,
+        getAchievements,
+        unlockAchievement,
+        getExplorerRank,
         openPlanetInfoModal
     };
 })(window);

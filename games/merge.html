@@ -10,7 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
     <!-- Matter.js 물리 엔진 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
-    <link rel="stylesheet" href="../shared/common.css?v=16">
+    <link rel="stylesheet" href="../shared/common.css?v=17">
     <style>
         #game-container {
             width: 100%;
@@ -69,7 +69,7 @@
         /* 모바일에서 스크롤 없이 상단바+점수판+게임 전체가 한 화면에 보이도록 비율 유지 자동 축소 */
         @media (max-width: 859px) {
             #game-container {
-                width: clamp(240px, calc((100dvh - 220px) * 400 / 580), 100%);
+                width: clamp(240px, calc((100dvh - 252px) * 400 / 580), 100%);
                 margin: 0 auto;
             }
 
@@ -133,6 +133,17 @@
                     </div>
                 </div>
 
+                <!-- 실시간 돌발 퀴즈 충전 게이지 -->
+                <div class="quiz-charge-wrap" aria-label="돌발 퀴즈 충전 진행률">
+                    <div class="quiz-charge-meta">
+                        <span class="quiz-charge-title">🛸 돌발 퀴즈 충전</span>
+                        <span id="quiz-charge-text" class="quiz-charge-value">0 / 25회</span>
+                    </div>
+                    <div class="quiz-charge-track">
+                        <div id="quiz-charge-fill" class="quiz-charge-fill"></div>
+                    </div>
+                </div>
+
                 <div id="game-container" class="game-stage-frame">
                     <span class="danger-tag">위험선</span>
                     <div id="game-over-line"></div>
@@ -150,9 +161,9 @@
                 <div class="pixel-panel side-panel" data-collapsible="true">
                     <h2 class="side-panel-title">🎮 게임 방법</h2>
                     <p class="how-to-box">
-                        • 마우스나 손가락으로 좌우 위치를 정하고 클릭(터치)해 행성을 떨어뜨리세요.<br>
-                        • 똑같은 행성 두 개가 만나면 한 단계 더 큰 행성으로 합쳐집니다.<br>
-                        • <strong>25번 합칠 때마다 돌발 퀴즈!</strong> 정답 시 작은 행성 3개 제거 +200점!
+                        • 마우스·터치 또는 <kbd>←</kbd><kbd>→</kbd>+<kbd>Space</kbd>로 행성을 떨어뜨리세요.<br>
+                        • 똑같은 행성 두 개가 만나면 목성 너머 태양까지 진화합니다.<br>
+                        • <strong>25번 합칠 때마다 돌발 퀴즈!</strong> (<kbd>P</kbd> 일시정지)
                     </p>
                 </div>
 
@@ -181,13 +192,14 @@
             <div class="space-modal-actions">
                 <button id="restart-button" class="pixel-btn" type="button">다시 하기</button>
                 <a href="./bubble.html" class="pixel-btn secondary">🫧 행성 버블</a>
+                <a href="../index.html" class="pixel-btn secondary">🏠 메인</a>
             </div>
         </div>
     </div>
 
-    <script src="../shared/planets.js?v=10"></script>
-    <script src="../shared/game-fx.js?v=3"></script>
-    <script src="../shared/quiz-kit.js?v=3"></script>
+    <script src="../shared/planets.js?v=11"></script>
+    <script src="../shared/game-fx.js?v=4"></script>
+    <script src="../shared/quiz-kit.js?v=4"></script>
     <script>
         // 우주 별 배경 초기화
         PlanetKit.initStarfield(75);
@@ -231,8 +243,15 @@
         GameFX.initMobileCollapsibles();
 
         const quizLevelPillEl = document.getElementById('quiz-level-pill');
-        if (quizLevelPillEl) {
-            quizLevelPillEl.textContent = QuizKit.getLevelInfo().badge;
+        const quizChargeTextEl = document.getElementById('quiz-charge-text');
+        const quizChargeFillEl = document.getElementById('quiz-charge-fill');
+        QuizKit.bindLevelSwitcher(quizLevelPillEl);
+
+        function updateQuizCharge() {
+            const step = mergeCount % QUIZ_MERGE_INTERVAL;
+            const pct = Math.round((step / QUIZ_MERGE_INTERVAL) * 100);
+            if (quizChargeTextEl) quizChargeTextEl.textContent = `${step} / ${QUIZ_MERGE_INTERVAL}회`;
+            if (quizChargeFillEl) quizChargeFillEl.style.width = `${pct}%`;
         }
 
         let engine, render, runner;
@@ -577,8 +596,9 @@
                     isSunBorn ? '#fde047' : undefined
                 );
 
-                // 대형 행성(토성·목성) 및 태양 탄생 시 특별 시각 연출
+                // 대형 행성(토성·목성) 및 태양 탄생 시 특별 시각 연출 + 업적 달성
                 if (isSunBorn) {
+                    GameFX.unlockAchievement('sun_born');
                     spawnBounceSparks(mergePos.x, mergePos.y, '#fde047', 2.0);
                     spawnBounceSparks(mergePos.x, mergePos.y, '#fb923c', 1.8);
                     QuizKit.triggerStageEffect(container, 'shake');
@@ -594,8 +614,9 @@
                     y: -popBoost * newPlanet.mass
                 });
 
-                // 행성 25회 합치기마다 돌발 퀴즈 노출
+                // 행성 25회 합치기마다 돌발 퀴즈 노출 + 충전 게이지 갱신
                 mergeCount += 1;
+                updateQuizCharge();
                 if (mergeCount % QUIZ_MERGE_INTERVAL === 0 && !isGameOver && !QuizKit.isQuizOpen()) {
                     setTimeout(() => triggerMergeQuiz(), 160);
                 }
@@ -649,6 +670,7 @@
             score = 0;
             mergeCount = 0;
             QuizKit.resetSession();
+            updateQuizCharge();
             isDropping = false;
             isGameOver = false;
             isPaused = false;
@@ -763,6 +785,30 @@
         resumeBtn.addEventListener('click', () => setPaused(false));
         restartButton.addEventListener('click', initGame);
         topRestartBtn.addEventListener('click', initGame);
+
+        // 크롬북·전자칠판용 키보드 단축키 (←/→ 이동, Space 낙하, P 일시정지)
+        document.addEventListener('keydown', (e) => {
+            if (isGameOver || QuizKit.isQuizOpen()) return;
+            if (e.key === 'p' || e.key === 'P') {
+                e.preventDefault();
+                setPaused(!isPaused);
+                return;
+            }
+            if (isPaused || !currentPlanetBody) return;
+            const radius = PLANET_DATA[currentPlanetBody.level].radius;
+            const minX = WALL_INSET + radius + 2;
+            const maxX = CONTAINER_WIDTH - WALL_INSET - radius - 2;
+            if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                Body.setPosition(currentPlanetBody, { x: Math.max(minX, currentPlanetBody.position.x - 18), y: DROP_POSITION_Y });
+            } else if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                Body.setPosition(currentPlanetBody, { x: Math.min(maxX, currentPlanetBody.position.x + 18), y: DROP_POSITION_Y });
+            } else if (e.key === ' ') {
+                e.preventDefault();
+                dropCurrentPlanet();
+            }
+        });
 
         populatePlanetGuide();
         initGame();

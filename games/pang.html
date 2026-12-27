@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../shared/common.css?v=16">
+    <link rel="stylesheet" href="../shared/common.css?v=17">
     <style>
         .pang-board-wrap {
             width: 100%;
@@ -146,6 +146,7 @@
         .mission-progress-pct {
             color: var(--accent-yellow);
             font-weight: bold;
+            white-space: nowrap;
         }
 
         .mission-progress-track {
@@ -237,7 +238,7 @@
         /* 모바일에서 스크롤 없이 상단바+점수판+8x8 보드 전체가 한 화면에 보이도록 자동 축소 */
         @media (max-width: 859px) {
             #pang-stage {
-                width: clamp(260px, calc(100dvh - 225px), 100%);
+                width: clamp(260px, calc(100dvh - 255px), 100%);
                 margin: 0 auto;
             }
 
@@ -549,6 +550,17 @@
                     </div>
                 </div>
 
+                <!-- 실시간 돌발 퀴즈 기회 게이지 -->
+                <div class="quiz-charge-wrap" aria-label="이번 레벨 돌발 퀴즈 기회">
+                    <div class="quiz-charge-meta">
+                        <span class="quiz-charge-title">🛸 이번 레벨 폭탄 퀴즈 기회</span>
+                        <span id="quiz-charge-text" class="quiz-charge-value">0 / 3회</span>
+                    </div>
+                    <div class="quiz-charge-track">
+                        <div id="quiz-charge-fill" class="quiz-charge-fill"></div>
+                    </div>
+                </div>
+
                 <div id="pang-stage" class="game-stage-frame pang-board-wrap">
                     <div id="game-board"></div>
                     <!-- 시작 버튼을 누르기 전까지 시간이 흐르지 않도록 대기 오버레이 표시 -->
@@ -581,7 +593,7 @@
                     <p class="how-to-box">
                         • 행성을 밀거나(슬라이드) 차례로 눌러 3개 이상 맞추세요.<br>
                         • 4개는 ⚡레이저, L/T자는 💥초신성, 5개는 🌌블랙홀 폭탄 생성!<br>
-                        • <strong>폭탄 생성 시 돌발 퀴즈!</strong> 정답 시 +10초 &amp; +300점 보너스!
+                        • <strong>폭탄 생성 시 돌발 퀴즈!</strong> (<kbd>P</kbd> 일시정지)
                     </p>
                 </div>
 
@@ -616,6 +628,7 @@
                 <button id="next-level-btn" class="pixel-btn hidden" type="button">▶ 다음 레벨</button>
                 <button id="retry-level-btn" class="pixel-btn hidden" type="button">↻ 현재 레벨 다시 도전</button>
                 <button id="restart-button" class="pixel-btn secondary" type="button">↻ 처음부터</button>
+                <a href="../index.html" class="pixel-btn secondary">🏠 메인</a>
             </div>
         </div>
     </div>
@@ -623,9 +636,9 @@
     <!-- 보드 재배열 알림 -->
     <div id="toast" class="reshuffle-toast hidden">🔄 맞출 수 있는 행성이 없어 보드를 새로 섞습니다!</div>
 
-    <script src="../shared/planets.js?v=9"></script>
-    <script src="../shared/game-fx.js?v=2"></script>
-    <script src="../shared/quiz-kit.js?v=3"></script>
+    <script src="../shared/planets.js?v=11"></script>
+    <script src="../shared/game-fx.js?v=4"></script>
+    <script src="../shared/quiz-kit.js?v=4"></script>
     <script>
         // 우주 별 배경 초기화
         PlanetKit.initStarfield(75);
@@ -769,8 +782,14 @@
             GameFX.initMobileCollapsibles();
 
             const quizLevelPillEl = document.getElementById('quiz-level-pill');
-            if (quizLevelPillEl) {
-                quizLevelPillEl.textContent = QuizKit.getLevelInfo().badge;
+            const quizChargeTextEl = document.getElementById('quiz-charge-text');
+            const quizChargeFillEl = document.getElementById('quiz-charge-fill');
+            QuizKit.bindLevelSwitcher(quizLevelPillEl);
+
+            function updateQuizCharge() {
+                const pct = Math.round((quizzesThisLevel / MAX_QUIZZES_PER_LEVEL) * 100);
+                if (quizChargeTextEl) quizChargeTextEl.textContent = `${quizzesThisLevel} / ${MAX_QUIZZES_PER_LEVEL}회`;
+                if (quizChargeFillEl) quizChargeFillEl.style.width = `${pct}%`;
             }
 
             const BLACKHOLE_TYPE = 99;
@@ -813,6 +832,7 @@
                 if (quizzesThisLevel >= MAX_QUIZZES_PER_LEVEL) return;
 
                 quizzesThisLevel += 1;
+                updateQuizCharge();
                 setPaused(true, false);
 
                 QuizKit.openQuiz({
@@ -1080,6 +1100,9 @@
                 modalRankEl.textContent = rating.title;
 
                 if (missionCleared) {
+                    if (level >= 2) {
+                        GameFX.unlockAchievement('pang_lv2');
+                    }
                     modalMissionStatusEl.className = 'modal-mission-status cleared';
                     modalMissionStatusEl.textContent = `✅ 임무 완료! 레벨 ${level + 1}로 이동할 수 있습니다.`;
                     nextLevelBtn.textContent = `▶ 다음 레벨 (Lv.${level + 1})`;
@@ -1857,6 +1880,7 @@
                 levelScore = 0;
                 quizzesThisLevel = 0;
                 QuizKit.resetSession();
+                updateQuizCharge();
                 timeLeft = GAME_TIME_SECONDS;
                 isProcessing = false;
                 isGameStarted = false;
@@ -1912,6 +1936,15 @@
             retryLevelBtn.addEventListener('click', () => setupLevel(level, 'retry'));
             restartButton.addEventListener('click', initGame);
             topRestartBtn.addEventListener('click', initGame);
+
+            // 크롬북·전자칠판용 키보드 단축키 (P 일시정지)
+            document.addEventListener('keydown', (e) => {
+                if (!isGameStarted || timeLeft <= 0 || QuizKit.isQuizOpen()) return;
+                if (e.key === 'p' || e.key === 'P') {
+                    e.preventDefault();
+                    setPaused(!isPaused);
+                }
+            });
 
             initGame();
         });

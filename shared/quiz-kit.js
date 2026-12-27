@@ -128,6 +128,62 @@
                 choices: ['수성', '금성', '화성', '목성'],
                 answer: 1,
                 explain: '금성은 두꺼운 이산화 탄소 대기의 온실 효과 때문에 수성보다도 훨씬 뜨겁습니다.'
+            },
+            {
+                planetId: 'mercury',
+                q: '왼쪽 그림처럼 운석 구덩이가 가득하고 태양에 가장 가까운 이 행성은?',
+                choices: ['수성', '화성', '지구', '해왕성'],
+                answer: 0,
+                explain: '수성은 크레이터가 가득한 회색 암석 행성으로 태양에서 첫 번째 행성입니다.'
+            },
+            {
+                planetId: 'venus',
+                q: '왼쪽 그림처럼 황금빛 구름으로 덮여 있고 밤하늘에서 매우 밝은 이 행성은?',
+                choices: ['수성', '금성', '목성', '토성'],
+                answer: 1,
+                explain: '금성은 두꺼운 황금빛 구름이 햇빛을 강하게 반사해 매우 밝게 보입니다.'
+            },
+            {
+                planetId: 'earth',
+                q: '왼쪽 그림처럼 푸른 바다와 초록 대륙, 흰 구름이 어우러진 행성은?',
+                choices: ['화성', '천왕성', '지구', '해왕성'],
+                answer: 2,
+                explain: '지구는 표면의 약 70%가 바다로 덮여 있고 생명체가 살고 있는 행성입니다.'
+            },
+            {
+                planetId: 'mars',
+                q: '왼쪽 그림처럼 붉은빛을 띠고 북극·남극에 하얀 극관이 있는 이 행성은?',
+                choices: ['금성', '화성', '수성', '목성'],
+                answer: 1,
+                explain: '화성은 붉은 산화철 표면과 하얀 얼음 극관이 특징입니다.'
+            },
+            {
+                planetId: 'jupiter',
+                q: '왼쪽 그림처럼 가로 줄무늬와 붉은 대적점이 있는 태양계 최대 행성은?',
+                choices: ['토성', '목성', '해왕성', '천왕성'],
+                answer: 1,
+                explain: '목성은 태양계 8개 행성 중 크기와 질량이 가장 큽니다.'
+            },
+            {
+                planetId: 'saturn',
+                q: '왼쪽 그림처럼 크고 화려한 얼음 고리를 두른 이 행성은 무엇일까요?',
+                choices: ['토성', '목성', '화성', '금성'],
+                answer: 0,
+                explain: '토성은 얼음과 암석 조각으로 이루어진 크고 선명한 고리가 특징입니다.'
+            },
+            {
+                planetId: 'uranus',
+                q: '왼쪽 그림처럼 맑은 청록색을 띠고 얇은 세로 고리가 보이는 행성은?',
+                choices: ['해왕성', '지구', '천왕성', '토성'],
+                answer: 2,
+                explain: '천왕성은 청록빛 대기와 옆으로 누운 자전축 덕분에 세로 방향 고리가 특징입니다.'
+            },
+            {
+                planetId: 'neptune',
+                q: '왼쪽 그림처럼 깊은 파란색을 띠며 태양에서 가장 먼 이 행성은?',
+                choices: ['천왕성', '지구', '해왕성', '금성'],
+                answer: 2,
+                explain: '해왕성은 여덟 번째 행성으로 깊은 파란색과 강한 바람(대흑점)이 특징입니다.'
             }
         ],
         middle: [
@@ -226,6 +282,62 @@
                 choices: ['수성 - 화성', '수성 - 금성', '금성 - 지구', '화성 - 지구'],
                 answer: 0,
                 explain: '크기 순서는 수성 < 화성 < 금성 < 지구 < 해왕성 < 천왕성 < 토성 < 목성입니다.'
+            },
+            {
+                planetId: 'mercury',
+                q: '왼쪽 그림의 행성(수성) 표면에 오래된 운석 구덩이가 그대로 남아 있는 까닭은?',
+                choices: ['대기와 물이 거의 없어 풍화·침식이 일어나지 않아서', '태양에서 가장 멀어 얼어붙어 있어서', '고리가 운석을 끌어당겨서', '화산이 매일 폭발해서'],
+                answer: 0,
+                explain: '수성은 중력이 작아 대기와 물이 거의 없으므로 운석 구덩이가 지워지지 않고 남아 있습니다.'
+            },
+            {
+                planetId: 'venus',
+                q: '왼쪽 그림의 행성(금성) 대기에서 가장 큰 비율을 차지하며 강한 온실 효과를 일으키는 기체는?',
+                choices: ['산소', '이산화 탄소', '수소', '헬륨'],
+                answer: 1,
+                explain: '금성 대기는 대부분 두꺼운 이산화 탄소(CO₂)로 이루어져 표면 온도가 약 460℃에 달합니다.'
+            },
+            {
+                planetId: 'earth',
+                q: '왼쪽 그림의 행성(지구)이 속하는 행성 분류와 그 특징으로 옳은 것은?',
+                choices: ['지구형 행성 · 평균 밀도가 크고 단단한 암석 표면', '목성형 행성 · 평균 밀도가 작고 고리가 있음', '지구형 행성 · 주로 수소와 헬륨 기체로 구성', '목성형 행성 · 위성이 수십 개 이상'],
+                answer: 0,
+                explain: '지구는 수·금·지·화 지구형 행성에 속하며 평균 밀도가 크고 단단한 암석 표면을 가집니다.'
+            },
+            {
+                planetId: 'mars',
+                q: '왼쪽 그림의 행성(화성) 양극에 보이는 하얀 지대(극관)의 주된 성분은?',
+                choices: ['액체 바다와 모래', '얼어붙은 물과 드라이아이스(고체 이산화 탄소)', '녹슨 철가루와 화산재', '수소와 헬륨 얼음'],
+                answer: 1,
+                explain: '화성의 극관은 물 얼음과 드라이아이스로 이루어져 있으며 계절에 따라 크기가 변합니다.'
+            },
+            {
+                planetId: 'jupiter',
+                q: '왼쪽 그림의 행성(목성) 남반구에 보이는 거대한 붉은 타원형 소용돌이의 이름은?',
+                choices: ['대흑점', '극관', '대적점', '카시니 간극'],
+                answer: 2,
+                explain: '목성의 대적점은 지구보다도 큰 거대한 대기 소용돌이로 수백 년째 관측되고 있습니다.'
+            },
+            {
+                planetId: 'saturn',
+                q: '왼쪽 그림의 행성(토성)이 태양계 8개 행성 중에서 가지는 가장 독특한 물리적 특징은?',
+                choices: ['평균 밀도가 물보다 작아 8개 행성 중 가장 작다', '표면 온도가 가장 높다', '위성이 하나도 없다', '단단한 철 암석으로만 이루어져 있다'],
+                answer: 0,
+                explain: '토성의 평균 밀도는 약 0.69 g/cm³로 물(1 g/cm³)보다도 작습니다.'
+            },
+            {
+                planetId: 'uranus',
+                q: '왼쪽 그림처럼 세로로 기울어진 고리가 특징인 천왕성의 자전축 기울기는 약 몇 도일까요?',
+                choices: ['약 0도', '약 23.5도', '약 98도', '약 45도'],
+                answer: 2,
+                explain: '천왕성은 자전축이 약 98도 누워 있어 옆으로 굴러가는 듯한 독특한 자전을 합니다.'
+            },
+            {
+                planetId: 'neptune',
+                q: '왼쪽 그림의 행성(해왕성)이 깊은 파란색을 띠는 주된 원인은?',
+                choices: ['대기 속 메테인 기체가 붉은빛을 흡수하고 푸른빛을 반사해서', '표면이 깊은 액체 바다여서', '산소가 대기 대부분을 차지해서', '태양과 가장 가까워서'],
+                answer: 0,
+                explain: '해왕성과 천왕성의 대기 속 메테인(CH₄)이 붉은 파장을 흡수해 푸르게 보입니다.'
             }
         ],
         high: [
@@ -324,6 +436,62 @@
                 choices: ['기체로 이루어져 있고 자전 속도가 매우 빠르기 때문', '태양과의 거리가 멀어 중력이 0이기 때문', '고리의 무게가 극지방을 누르기 때문', '대기압이 매우 낮기 때문'],
                 answer: 0,
                 explain: '유체(기체) 상태의 거대 행성이 10~17시간 정도로 빠르게 자전하면 적도 쪽 원심력이 커져 납작하게 부풀어 오릅니다.'
+            },
+            {
+                planetId: 'sun',
+                q: '왼쪽 그림의 태양 표면(광구)에서 주변보다 온도가 낮아 어둡게 관측되는 부분은?',
+                choices: ['흑점', '코로나', '대흑점', '극관'],
+                answer: 0,
+                explain: '흑점은 강한 자기장 때문에 대류가 억제되어 주변 광구(약 6,000℃)보다 온도가 낮아 어둡게 보입니다.'
+            },
+            {
+                planetId: 'mercury',
+                q: '왼쪽 그림의 수성이 작은 크기에도 불구하고 지구와 비슷한 높은 평균 밀도(약 5.4 g/cm³)를 갖는 이유는?',
+                choices: ['철·니켈 금속 핵이 행성 반지름의 대부분을 차지하기 때문', '두꺼운 얼음층이 압축되어 있기 때문', '초고밀도 대기가 표면을 누르고 있기 때문', '빠른 자전으로 수축했기 때문'],
+                answer: 0,
+                explain: '수성은 반지름의 약 80% 이상을 차지하는 거대한 철·니켈 핵을 가지고 있습니다.'
+            },
+            {
+                planetId: 'venus',
+                q: '왼쪽 그림의 금성에서 관측되는 자전과 공전의 특징으로 옳은 것은?',
+                choices: ['동에서 서로 역행 자전하며 자전 주기가 공전 주기보다 길다', '서에서 동으로 10시간 만에 자전한다', '자전축이 98도 누워 있다', '항상 자정에 남중한다'],
+                answer: 0,
+                explain: '금성은 동→서 역행 자전을 하며 자전 주기(약 243일)가 공전 주기(약 225일)보다 깁니다.'
+            },
+            {
+                planetId: 'mars',
+                q: '왼쪽 그림의 화성이 과거와 달리 대기가 희박해져 액체 물이 유지되기 어려워진 핵심 원인은?',
+                choices: ['작은 질량(낮은 탈출 속도)과 고유 자기장 소실로 태양풍에 대기를 잃음', '태양에 가까워져 모든 대기가 증발함', '거대한 고리가 대기를 흡수함', '자전 속도가 너무 빨라짐'],
+                answer: 0,
+                explain: '화성은 탈출 속도가 낮고 내부 냉각으로 전역 자기장이 사라지며 태양풍에 대기를 점차 잃었습니다.'
+            },
+            {
+                planetId: 'jupiter',
+                q: '왼쪽 그림의 목성 주위를 도는 갈릴레이 위성 중 조석 가열로 화산 활동이 가장 활발한 위성은?',
+                choices: ['이오(Io)', '타이탄(Titan)', '트리톤(Triton)', '포보스(Phobos)'],
+                answer: 0,
+                explain: '목성에 가장 가까운 갈릴레이 위성 이오는 목성의 강한 기조력(조석 가열)으로 격렬한 화산 활동이 일어납니다.'
+            },
+            {
+                planetId: 'saturn',
+                q: '왼쪽 그림의 토성 고리에서 A고리와 B고리 사이의 어두운 틈(카시니 간극)이 생긴 주된 원인은?',
+                choices: ['위성 미마스와의 2:1 궤도 공명', '태양풍의 직접 충돌', '토성의 역행 자전', '메테인 기체의 흡수'],
+                answer: 0,
+                explain: '카시니 간극은 토성 위성 미마스(Mimas)와의 궤도 공명으로 고리 입자가 밀려나 형성되었습니다.'
+            },
+            {
+                planetId: 'uranus',
+                q: '왼쪽 그림의 천왕성 극지방에서 약 42년씩 낮과 밤이 번갈아 지속되는 근본 원인은?',
+                choices: ['자전축이 공전 궤도면에 거의 누운 채(약 98°) 약 84년 주기로 공전하기 때문', '공전 궤도가 완벽한 직선이기 때문', '태양 빛이 천왕성에 도달하지 않기 때문', '고리가 42년마다 사라지기 때문'],
+                answer: 0,
+                explain: '자전축이 약 98도 누워 있어 공전 주기(약 84년)의 절반인 약 42년 동안 한 극지방이 계속 태양을 향합니다.'
+            },
+            {
+                planetId: 'neptune',
+                q: '왼쪽 그림의 해왕성을 도는 큰 위성 트리톤이 카이퍼 벨트에서 포획된 천체로 추정되는 근거는?',
+                choices: ['해왕성의 자전 방향과 반대로 역행 공전하기 때문', '해왕성보다 질량이 크기 때문', '고리가 없기 때문', '표면 온도가 400℃ 이상이기 때문'],
+                answer: 0,
+                explain: '트리톤은 모행성인 해왕성의 자전 방향과 반대로 공전(역행)하므로 외부 포획 기원으로 추정됩니다.'
             }
         ]
     };
@@ -372,6 +540,7 @@
             [indexed[i], indexed[j]] = [indexed[j], indexed[i]];
         }
         return {
+            planetId: base.planetId || null,
             q: base.q,
             choices: indexed.map(c => c.text),
             answer: indexed.findIndex(c => c.isAnswer),
@@ -382,6 +551,7 @@
     let modalEl = null;
     let isOpen = false;
     let activeHandlers = null;
+    let activeKeydownHandler = null;
 
     // 현재 플레이 중인 한 판의 퀴즈 기록 (브라우저 저장소에 남기지 않고 메모리에서만 유지)
     let sessionStats = {
@@ -508,6 +678,10 @@
                     <span class="quiz-stake reward"></span>
                     <span class="quiz-stake penalty"></span>
                 </div>
+                <div class="quiz-visual-box hidden">
+                    <div class="quiz-visual-planet"></div>
+                    <p class="quiz-visual-caption">🔭 천문 리얼리즘 관측 자료를 보고 정답을 골라 보세요!</p>
+                </div>
                 <p class="quiz-question-text"></p>
                 <div class="quiz-choices-list"></div>
                 <div class="quiz-feedback-box hidden">
@@ -517,6 +691,7 @@
                 <div class="space-modal-actions">
                     <button type="button" class="pixel-btn quiz-continue-btn hidden">▶ 게임으로 돌아가기</button>
                 </div>
+                <p class="quiz-kbd-hint">⌨️ 단축키: <kbd>1</kbd>~<kbd>4</kbd> 보기 선택 · <kbd>Enter</kbd> 계속하기</p>
             </div>
         `;
         document.body.appendChild(wrap);
@@ -545,6 +720,8 @@
         const triggerBadgeEl = modal.querySelector('.quiz-trigger-badge');
         const rewardEl = modal.querySelector('.quiz-stake.reward');
         const penaltyEl = modal.querySelector('.quiz-stake.penalty');
+        const visualBoxEl = modal.querySelector('.quiz-visual-box');
+        const visualPlanetEl = modal.querySelector('.quiz-visual-planet');
         const questionEl = modal.querySelector('.quiz-question-text');
         const choicesEl = modal.querySelector('.quiz-choices-list');
         const feedbackBox = modal.querySelector('.quiz-feedback-box');
@@ -558,6 +735,20 @@
         penaltyEl.textContent = `⚠️ 오답: ${opts.penaltyText || '가벼운 페널티'}`;
         questionEl.textContent = `Q. ${item.q}`;
 
+        // 시각 자료 연동형 문제인 경우 행성·태양 천문 리얼리즘 SVG 직접 표시
+        if (item.planetId && global.PlanetKit) {
+            const pObj = (global.PlanetKit.SOLAR_PLANETS || []).find(p => p.id === item.planetId)
+                || (global.PlanetKit.MERGE_PLANETS || []).find(p => p.id === item.planetId);
+            if (pObj) {
+                visualPlanetEl.innerHTML = pObj.createSvg('w-full h-full');
+                visualBoxEl.classList.remove('hidden');
+            } else {
+                visualBoxEl.classList.add('hidden');
+            }
+        } else {
+            visualBoxEl.classList.add('hidden');
+        }
+
         feedbackBox.className = 'quiz-feedback-box hidden';
         continueBtn.classList.add('hidden');
         choicesEl.innerHTML = '';
@@ -565,63 +756,143 @@
         let answered = false;
         let isCorrect = false;
         const numLabels = ['①', '②', '③', '④'];
+        const choiceButtons = [];
+
+        function selectChoice(idx) {
+            if (answered || idx < 0 || idx >= choiceButtons.length) return;
+            answered = true;
+            isCorrect = idx === item.answer;
+
+            sessionStats.total += 1;
+            if (isCorrect) {
+                sessionStats.correct += 1;
+            } else {
+                sessionStats.wrongItems.push({
+                    q: item.q,
+                    answerText: item.choices[item.answer],
+                    explain: item.explain
+                });
+            }
+
+            if (global.GameFX) {
+                global.GameFX.recordQuizResult(isCorrect);
+                global.GameFX.play(isCorrect ? 'clear' : 'gameover');
+            }
+
+            choiceButtons.forEach((b, bIdx) => {
+                b.disabled = true;
+                if (bIdx === item.answer) b.classList.add('correct');
+                else if (bIdx === idx && !isCorrect) b.classList.add('wrong');
+            });
+
+            feedbackBox.classList.remove('hidden');
+            feedbackBox.classList.add(isCorrect ? 'is-correct' : 'is-wrong');
+            feedbackTitle.textContent = isCorrect
+                ? `🎉 정답입니다! (${opts.rewardText})`
+                : `😢 아쉽네요! 정답은 ${numLabels[item.answer]}번 (${opts.penaltyText})`;
+            feedbackExplain.textContent = `💡 해설: ${item.explain}`;
+            continueBtn.textContent = isCorrect ? '✨ 보상 받고 계속하기' : '▶ 게임으로 돌아가기';
+            continueBtn.classList.remove('hidden');
+        }
 
         item.choices.forEach((choiceText, idx) => {
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'quiz-choice-btn';
             btn.innerHTML = `<span class="quiz-choice-num">${numLabels[idx]}</span><span class="quiz-choice-text">${choiceText}</span>`;
-
-            btn.addEventListener('click', () => {
-                if (answered) return;
-                answered = true;
-                isCorrect = idx === item.answer;
-
-                sessionStats.total += 1;
-                if (isCorrect) {
-                    sessionStats.correct += 1;
-                } else {
-                    sessionStats.wrongItems.push({
-                        q: item.q,
-                        answerText: item.choices[item.answer],
-                        explain: item.explain
-                    });
-                }
-
-                const allBtns = choicesEl.querySelectorAll('.quiz-choice-btn');
-                allBtns.forEach((b, bIdx) => {
-                    b.disabled = true;
-                    if (bIdx === item.answer) b.classList.add('correct');
-                    else if (bIdx === idx && !isCorrect) b.classList.add('wrong');
-                });
-
-                if (global.GameFX) {
-                    global.GameFX.play(isCorrect ? 'clear' : 'gameover');
-                }
-
-                feedbackBox.classList.remove('hidden');
-                feedbackBox.classList.add(isCorrect ? 'is-correct' : 'is-wrong');
-                feedbackTitle.textContent = isCorrect
-                    ? `🎉 정답입니다! (${opts.rewardText})`
-                    : `😢 아쉽네요! 정답은 ${numLabels[item.answer]}번 (${opts.penaltyText})`;
-                feedbackExplain.textContent = `💡 해설: ${item.explain}`;
-                continueBtn.textContent = isCorrect ? '✨ 보상 받고 계속하기' : '▶ 게임으로 돌아가기';
-                continueBtn.classList.remove('hidden');
-            });
-
+            btn.addEventListener('click', () => selectChoice(idx));
             choicesEl.appendChild(btn);
+            choiceButtons.push(btn);
         });
 
         activeHandlers = () => {
+            if (activeKeydownHandler) {
+                document.removeEventListener('keydown', activeKeydownHandler);
+                activeKeydownHandler = null;
+            }
             modal.classList.add('hidden');
             isOpen = false;
             const cb = isCorrect ? opts.onCorrect : opts.onWrong;
             if (typeof cb === 'function') cb();
         };
 
+        // 퀴즈 창 키보드 단축키 (1~4 보기 선택, Enter/Space 계속하기)
+        if (activeKeydownHandler) {
+            document.removeEventListener('keydown', activeKeydownHandler);
+        }
+        activeKeydownHandler = (e) => {
+            if (!isOpen) return;
+            if (!answered && ['1', '2', '3', '4'].includes(e.key)) {
+                e.preventDefault();
+                selectChoice(Number(e.key) - 1);
+            } else if (answered && (e.key === 'Enter' || e.key === ' ')) {
+                e.preventDefault();
+                activeHandlers();
+            }
+        };
+        document.addEventListener('keydown', activeKeydownHandler);
+
         continueBtn.onclick = activeHandlers;
         modal.classList.remove('hidden');
         return true;
+    }
+
+    /**
+     * 게임 상단의 학교급 배지를 원클릭 전환 드롭다운 버튼으로 업그레이드합니다.
+     */
+    function bindLevelSwitcher(pillEl, onChange) {
+        if (!pillEl) return;
+        const wrap = document.createElement('span');
+        wrap.className = 'quiz-level-switcher';
+        pillEl.parentNode.insertBefore(wrap, pillEl);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'quiz-level-pill';
+        btn.title = '클릭해서 퀴즈 학교급 전환';
+
+        const menu = document.createElement('div');
+        menu.className = 'quiz-level-dropdown hidden';
+
+        const levels = ['elementary', 'middle', 'high'];
+
+        function renderSwitcher() {
+            const cur = getLevelInfo();
+            btn.textContent = `${cur.badge} ▾`;
+            menu.innerHTML = '';
+            levels.forEach(lvId => {
+                const info = LEVEL_META[lvId];
+                const opt = document.createElement('button');
+                opt.type = 'button';
+                opt.className = `quiz-level-option ${cur.id === lvId ? 'active' : ''}`;
+                opt.innerHTML = `<span>${info.badge}</span><span>${cur.id === lvId ? '✓' : ''}</span>`;
+                opt.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    setLevel(lvId);
+                    renderSwitcher();
+                    menu.classList.add('hidden');
+                    if (global.GameFX) global.GameFX.play('pop');
+                    if (typeof onChange === 'function') onChange(getLevelInfo());
+                });
+                menu.appendChild(opt);
+            });
+        }
+
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            menu.classList.toggle('hidden');
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!wrap.contains(e.target)) {
+                menu.classList.add('hidden');
+            }
+        });
+
+        pillEl.remove();
+        wrap.appendChild(btn);
+        wrap.appendChild(menu);
+        renderSwitcher();
     }
 
     function isQuizOpen() {
@@ -638,6 +909,7 @@
         resetSession,
         getSessionSummary,
         renderReviewBox,
-        triggerStageEffect
+        triggerStageEffect,
+        bindLevelSwitcher
     };
 })(window);
