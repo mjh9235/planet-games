@@ -1179,10 +1179,12 @@ html, body {
 .quiz-review-list {
     list-style: none;
     margin: 0;
-    padding: 0;
+    padding: 0 0.15rem 0 0;
     display: flex;
     flex-direction: column;
     gap: 0.48rem;
+    max-height: 180px;
+    overflow-y: auto;
 }
 
 .quiz-review-item {
@@ -1440,5 +1442,29 @@ html, body {
     .pixel-btn.small {
         padding: 0.25rem 0.44rem;
         font-size: 0.68rem;
+    }
+}
+
+@media (max-width: 390px) {
+    .hud-best-badge {
+        max-width: 72px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .hud-value {
+        font-size: 0.88rem;
+    }
+
+    .sound-btn,
+    .pause-btn {
+        width: 26px;
+        height: 26px;
+        font-size: 0.72rem;
+    }
+
+    .pixel-btn.small {
+        padding: 0.22rem 0.38rem;
+        font-size: 0.65rem;
     }
 }
