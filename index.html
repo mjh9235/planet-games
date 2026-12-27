@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./shared/common.css?v=18">
+    <link rel="stylesheet" href="./shared/common.css?v=19">
     <style>
         .rank-pill {
             display: inline-flex;
@@ -864,11 +864,11 @@
             flex-wrap: wrap;
         }
 
-        /* 모바일에서 상단바가 3줄로 늘어지지 않도록 1줄(브랜드+등급) / 2줄(메뉴 4개)로 깔끔 배치 */
-        @media (max-width: 859px) {
+        /* 태블릿·모바일(960px 이하)에서 상단바가 3줄로 늘어지지 않도록 1줄(브랜드+등급) / 2줄(메뉴 4개)로 깔끔 배치 */
+        @media (max-width: 960px) {
             .top-nav-inner .brand-link { order: 1; }
             .top-nav-inner .rank-pill { order: 2; }
-            .top-nav-inner .nav-links { order: 3; }
+            .top-nav-inner .nav-links { order: 3; width: 100%; justify-content: center; }
         }
 
         /* 모바일 및 좁은 창(640px 이하) 최적화 */

@@ -308,7 +308,8 @@ html, body {
 }
 
 .game-main-col {
-    /* 세 게임 모두 동일한 가로폭(데스크톱 440px, 모바일 100%)으로 통일 */
+    /* 세 게임 모두 동일한 가로폭(데스크톱 440px, 모바일 100%)으로 통일 + 자식 HUD 컨테이너 쿼리 기준 */
+    container-type: inline-size;
     width: min(100%, 440px);
     max-width: 440px;
     display: flex;
@@ -331,14 +332,14 @@ html, body {
     }
 }
 
-/* 공통 상단 HUD (우주선 콕핏 계기판 - 세 게임 모두 동일한 높이·3단 위치로 고정) */
+/* 공통 상단 HUD (우주선 콕핏 계기판 - 부모 컨테이너 폭에 따라 자동 적응해 텍스트 중첩 원천 차단) */
 .hud-bar {
     display: grid;
-    grid-template-columns: minmax(96px, auto) 1fr auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
-    gap: 0.45rem 0.65rem;
-    min-height: 74px;
-    padding: 0.6rem 0.85rem;
+    gap: 0.4rem 0.55rem;
+    min-height: 70px;
+    padding: 0.55rem 0.78rem;
     border: 1.5px solid rgba(56, 189, 248, 0.52);
     background: linear-gradient(145deg, rgba(18, 28, 66, 0.84), rgba(8, 13, 34, 0.92));
     box-shadow: 0 8px 26px rgba(0, 0, 0, 0.46), inset 0 1px 0 rgba(186, 230, 253, 0.22);
@@ -348,7 +349,7 @@ html, body {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 0.75rem;
+    gap: 0.65rem;
     min-width: 0;
 }
 
@@ -356,13 +357,47 @@ html, body {
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    gap: 0.35rem;
+    gap: 0.3rem;
+    flex-shrink: 0;
 }
 
 .hud-label-row {
     display: flex;
     align-items: center;
-    gap: 0.35rem;
+    gap: 0.3rem;
+    flex-wrap: nowrap;
+}
+
+/* HUD 실제 너비가 좁아지면(태블릿 분할·모바일·고배율 확대) 2행으로 깔끔하게 분리해 중첩 0% 보장 */
+@container (max-width: 405px) {
+    .hud-bar {
+        grid-template-columns: minmax(0, 1fr) auto;
+        row-gap: 0.38rem;
+        min-height: 0;
+        padding: 0.45rem 0.6rem;
+    }
+
+    .hud-center {
+        grid-column: 1 / -1;
+        order: 3;
+        justify-content: space-evenly;
+        padding-top: 0.34rem;
+        border-top: 1px solid rgba(147, 197, 253, 0.18);
+    }
+
+    .hud-right {
+        order: 2;
+    }
+
+    .hud-value {
+        font-size: 1.08rem;
+    }
+
+    .hud-preview-box {
+        width: 32px;
+        height: 32px;
+        padding: 2px;
+    }
 }
 
 .hud-best-badge {
@@ -548,10 +583,11 @@ html, body {
 
 .hud-value {
     font-family: var(--font-pixel);
-    font-size: clamp(1.18rem, 3vw, 1.52rem);
+    font-size: clamp(1.05rem, 2.2vw, 1.38rem);
     color: #ffffff;
     text-shadow: 2px 2px 0 #0f172a;
     white-space: nowrap;
+    line-height: 1.15;
 }
 
 .hud-value.accent-yellow {
@@ -1387,7 +1423,6 @@ html, body {
         min-height: 54px;
         padding: 0.38rem 0.52rem;
         gap: 0.25rem 0.38rem;
-        grid-template-columns: auto 1fr auto;
         border-radius: 14px;
     }
 

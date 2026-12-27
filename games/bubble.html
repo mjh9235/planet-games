@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../shared/common.css?v=18">
+    <link rel="stylesheet" href="../shared/common.css?v=19">
     <style>
         #bubble-stage {
             width: 100%;
@@ -65,10 +65,11 @@
             display: none;
         }
 
-        /* 데스크톱 125~150% 확대 및 작은 노트북에서도 스크롤 없이 한 화면에 표시 */
+        /* 태블릿 가로·데스크톱 확대·작은 노트북에서도 HUD 폭(440px)은 유지하고 게임 보드만 비율 축소 */
         @media (min-width: 860px) and (max-height: 860px) {
-            .bubble-main-col {
-                width: clamp(340px, calc((100dvh - 235px) * 440 / 580), 440px);
+            #bubble-stage {
+                width: clamp(280px, calc((100dvh - 235px) * 440 / 580), 100%);
+                margin: 0 auto;
             }
         }
 
