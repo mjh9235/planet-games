@@ -1535,7 +1535,8 @@ html, body {
 .quiz-level-dropdown {
     position: absolute;
     top: calc(100% + 6px);
-    right: 0;
+    left: 50%;
+    transform: translateX(-50%);
     min-width: 148px;
     padding: 0.32rem;
     border-radius: 14px;

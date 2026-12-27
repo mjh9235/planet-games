@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./shared/common.css?v=17">
+    <link rel="stylesheet" href="./shared/common.css?v=18">
     <style>
         .rank-pill {
             display: inline-flex;
@@ -864,6 +864,13 @@
             flex-wrap: wrap;
         }
 
+        /* 모바일에서 상단바가 3줄로 늘어지지 않도록 1줄(브랜드+등급) / 2줄(메뉴 4개)로 깔끔 배치 */
+        @media (max-width: 859px) {
+            .top-nav-inner .brand-link { order: 1; }
+            .top-nav-inner .rank-pill { order: 2; }
+            .top-nav-inner .nav-links { order: 3; }
+        }
+
         /* 모바일 및 좁은 창(640px 이하) 최적화 */
         @media (max-width: 640px) {
             .rank-pill {
@@ -876,7 +883,7 @@
             }
 
             .mastery-arc-wrap {
-                height: 235px;
+                height: 245px;
             }
 
             .arc-planet-icon {
@@ -915,6 +922,18 @@
                 font-size: 0.72rem;
             }
         }
+
+        @media (max-width: 420px) {
+            .compare-spec-row {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 0.08rem;
+            }
+
+            .compare-spec-val {
+                text-align: left;
+            }
+        }
     </style>
 </head>
 <body>
@@ -942,17 +961,51 @@
     </nav>
 
     <main class="page-shell">
+        <!-- 3개 게임 선택 카드 (최상단 배치) -->
+        <h1 class="section-heading">🎮 게임 선택</h1>
+        <section class="game-cards-grid">
+            <article class="pixel-panel game-card">
+                <div class="game-card-visual" id="preview-merge"></div>
+                <h2 class="game-card-title">행성 합치기</h2>
+                <p class="game-card-desc">
+                    같은 행성을 떨어뜨려 더 큰 행성으로 합쳐 보세요! 수성부터 목성, 그리고 태양까지 도전할 수 있어요.
+                </p>
+                <div id="best-card-merge" class="game-card-best">🏆 최고 0점</div>
+                <a href="./games/merge.html" class="pixel-btn">▶ 게임 시작</a>
+            </article>
+
+            <article class="pixel-panel game-card">
+                <div class="game-card-visual" id="preview-bubble"></div>
+                <h2 class="game-card-title">행성 버블</h2>
+                <p class="game-card-desc">
+                    발사 각도를 조준해 같은 행성 3개 이상을 맞춰 터뜨리세요! 모든 행성을 지우면 다음 단계로 이동합니다.
+                </p>
+                <div id="best-card-bubble" class="game-card-best">🏆 최고 0점</div>
+                <a href="./games/bubble.html" class="pixel-btn">▶ 게임 시작</a>
+            </article>
+
+            <article class="pixel-panel game-card">
+                <div class="game-card-visual" id="preview-pang"></div>
+                <h2 class="game-card-title">행성팡</h2>
+                <p class="game-card-desc">
+                    60초 안에 행성을 맞춰 레벨별 우주 임무를 완수하세요! 특수 폭탄 생성 시 돌발 퀴즈 보너스가 열립니다.
+                </p>
+                <div id="best-card-pang" class="game-card-best">🏆 최고 0점</div>
+                <a href="./games/pang.html" class="pixel-btn">▶ 게임 시작</a>
+            </article>
+        </section>
+
         <!-- 2단 메인 대시보드: 태양계 마스터리 + 퀴즈·미션 허브 -->
         <section class="dashboard-grid" aria-label="태양계 탐험 대시보드">
             <!-- 왼쪽: 태양계 마스터리 (반원 궤도 아크 8개 행성 + 중앙 태양 트로피) -->
             <div class="pixel-panel dash-card">
                 <div class="dash-card-header">
-                    <h1 class="dash-card-title">🪐 태양계 마스터리</h1>
+                    <h2 class="dash-card-title">🪐 태양계 마스터리</h2>
                     <span id="mastery-count" class="dash-card-meta">0 / 8 행성 탐험</span>
                 </div>
                 <div id="mastery-arc" class="mastery-arc-wrap">
                     <svg viewBox="0 0 360 250" class="mastery-arc-svg" aria-hidden="true">
-                        <path d="M 46 210 A 134 134 0 0 1 314 210" fill="none" stroke="rgba(125,211,252,0.3)" stroke-width="1.6" stroke-dasharray="4 5" />
+                        <path d="M 38 194 A 142 142 0 0 1 322 194" fill="none" stroke="rgba(125,211,252,0.3)" stroke-width="1.6" stroke-dasharray="4 5" />
                     </svg>
                     <button type="button" id="sun-trophy-btn" class="sun-trophy-btn locked" title="태양 자세히 보기">
                         <div class="sun-trophy-core">
@@ -1028,40 +1081,6 @@
                     <div id="challenge-grid" class="challenge-grid"></div>
                 </div>
             </div>
-        </section>
-
-        <!-- 3개 게임 선택 카드 -->
-        <h2 class="section-heading">🎮 게임 선택</h2>
-        <section class="game-cards-grid">
-            <article class="pixel-panel game-card">
-                <div class="game-card-visual" id="preview-merge"></div>
-                <h3 class="game-card-title">행성 합치기</h3>
-                <p class="game-card-desc">
-                    같은 행성을 떨어뜨려 더 큰 행성으로 합쳐 보세요! 수성부터 목성, 그리고 태양까지 도전할 수 있어요.
-                </p>
-                <div id="best-card-merge" class="game-card-best">🏆 최고 0점</div>
-                <a href="./games/merge.html" class="pixel-btn">▶ 게임 시작</a>
-            </article>
-
-            <article class="pixel-panel game-card">
-                <div class="game-card-visual" id="preview-bubble"></div>
-                <h3 class="game-card-title">행성 버블</h3>
-                <p class="game-card-desc">
-                    발사 각도를 조준해 같은 행성 3개 이상을 맞춰 터뜨리세요! 모든 행성을 지우면 다음 단계로 이동합니다.
-                </p>
-                <div id="best-card-bubble" class="game-card-best">🏆 최고 0점</div>
-                <a href="./games/bubble.html" class="pixel-btn">▶ 게임 시작</a>
-            </article>
-
-            <article class="pixel-panel game-card">
-                <div class="game-card-visual" id="preview-pang"></div>
-                <h3 class="game-card-title">행성팡</h3>
-                <p class="game-card-desc">
-                    60초 안에 행성을 맞춰 레벨별 우주 임무를 완수하세요! 특수 폭탄 생성 시 돌발 퀴즈 보너스가 열립니다.
-                </p>
-                <div id="best-card-pang" class="game-card-best">🏆 최고 0점</div>
-                <a href="./games/pang.html" class="pixel-btn">▶ 게임 시작</a>
-            </article>
         </section>
 
         <!-- 두 행성 나란히 비교하기 인터랙티브 도감 -->
@@ -1147,10 +1166,10 @@
         const masteryArcEl = document.getElementById('mastery-arc');
         planets.forEach((planet, idx) => {
             const isFound = discoveredSet.has(planet.id);
-            const angleDeg = 186 - (idx * (192 / 7));
+            const angleDeg = 176 - (idx * (172 / 7));
             const rad = (angleDeg * Math.PI) / 180;
-            const cx = 50 + Math.cos(rad) * 39;
-            const cy = 83 - Math.sin(rad) * 63;
+            const cx = 50 + Math.cos(rad) * 41;
+            const cy = 77 - Math.sin(rad) * 58;
 
             const node = document.createElement('button');
             node.type = 'button';
