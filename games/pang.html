@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../shared/common.css?v=14">
+    <link rel="stylesheet" href="../shared/common.css?v=15">
     <style>
         .pang-board-wrap {
             width: 100%;
@@ -225,6 +225,28 @@
 
         .space-modal-actions .hidden {
             display: none;
+        }
+
+        /* 모바일에서 스크롤 없이 상단바+점수판+8x8 보드 전체가 한 화면에 보이도록 자동 축소 */
+        @media (max-width: 859px) {
+            #pang-stage {
+                width: min(100%, calc(100dvh - 225px));
+                margin: 0 auto;
+            }
+
+            .hud-center-stats {
+                gap: 0.45rem;
+            }
+
+            .start-overlay {
+                padding: 1rem;
+                gap: 0.5rem;
+            }
+
+            .start-overlay-desc {
+                font-size: 0.8rem;
+                line-height: 1.45;
+            }
         }
 
         .reshuffle-toast {
