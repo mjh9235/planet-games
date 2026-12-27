@@ -136,7 +136,7 @@
                 <div class="quiz-charge-wrap" aria-label="돌발 퀴즈 충전 진행률">
                     <div class="quiz-charge-meta">
                         <span class="quiz-charge-title">🛸 돌발 퀴즈 충전</span>
-                        <span id="quiz-charge-text" class="quiz-charge-value">0 / 5회</span>
+                        <span id="quiz-charge-text" class="quiz-charge-value">0 / 8회</span>
                     </div>
                     <div class="quiz-charge-track">
                         <div id="quiz-charge-fill" class="quiz-charge-fill"></div>
@@ -159,9 +159,9 @@
                 <div class="pixel-panel side-panel" data-collapsible="true">
                     <h2 class="side-panel-title">🎮 게임 방법</h2>
                     <p class="how-to-box">
-                        • 마우스·터치 또는 <kbd>←</kbd><kbd>→</kbd>+<kbd>Space</kbd>로 행성을 발사하세요.<br>
-                        • 같은 행성 3개 이상이 붙으면 팡! 터지며, 떠 있는 행성도 함께 떨어집니다.<br>
-                        • <strong>5번 터뜨릴 때마다 돌발 퀴즈!</strong> (<kbd>P</kbd> 일시정지)
+                        • 마우스·터치 또는 <kbd>←</kbd><kbd>→</kbd>+<kbd>Space</kbd>로 발사! (반사 가이드 3발)<br>
+                        • 일정 발사·<strong>3연속 실패</strong> 시 천장이 내려오며, 2단계부터 <strong>❄️ 얼음 행성</strong>이 등장해요.<br>
+                        • 얼음 행성은 옆에서 터뜨려 해동하세요! (8회 터뜨릴 때마다 퀴즈)
                     </p>
                 </div>
 
@@ -234,10 +234,18 @@
         const quizChargeFillEl = document.getElementById('quiz-charge-fill');
         QuizKit.bindLevelSwitcher(quizLevelPillEl);
 
+        const MAX_REFLECT_GUIDE_SHOTS = 3; // 라운드별 처음 3발 동안 좌우 벽 반사 경로 표시
+        const QUIZ_POP_INTERVAL = 8; // 8번 터뜨릴 때마다 돌발 퀴즈 등장
+        const MISS_DROP_LIMIT = 3; // 3연속 매치 실패 시 즉시 천장 1줄 하강
+
+        function getDropInterval() {
+            return Math.max(5, 7 - Math.floor((level - 1) / 2)); // 1~2단계 7발, 3~4단계 6발, 5단계+ 5발
+        }
+
         function updateQuizCharge() {
-            const step = popCount % 5;
-            const pct = Math.round((step / 5) * 100);
-            if (quizChargeTextEl) quizChargeTextEl.textContent = `${step} / 5회`;
+            const step = popCount % QUIZ_POP_INTERVAL;
+            const pct = Math.round((step / QUIZ_POP_INTERVAL) * 100);
+            if (quizChargeTextEl) quizChargeTextEl.textContent = `${step} / ${QUIZ_POP_INTERVAL}회`;
             if (quizChargeFillEl) quizChargeFillEl.style.width = `${pct}%`;
         }
 
@@ -253,14 +261,14 @@
         const PLANETS = PlanetKit.SOLAR_PLANETS;
         const PLANET_IMAGES = PlanetKit.preloadPlanetImages(PLANETS);
 
-        const MAX_REFLECT_GUIDE_SHOTS = 5; // 라운드별 처음 5발 동안 좌우 벽 반사 경로 표시
-
         let grid = [];
         let particles = [];
         let score = 0;
         let level = 1;
         let popCount = 0;
         let shotsInRound = 0;
+        let shotsUntilDrop = 7;
+        let missStreak = 0;
         let aimDashOffset = 0;
         let projectile = null;
         let currentBubble = null;
@@ -400,15 +408,32 @@
         }
 
         class Bubble {
-            constructor(r, c, type) {
+            constructor(r, c, type, frozen = false) {
                 this.r = r;
                 this.c = c;
                 this.type = type;
+                this.frozen = frozen;
                 this.x = (this.c * BUBBLE_RADIUS * 2) + BUBBLE_RADIUS + (this.r % 2) * BUBBLE_RADIUS;
                 this.y = (this.r * BUBBLE_RADIUS * Math.sqrt(3)) + BUBBLE_RADIUS;
             }
             draw() {
                 drawPlanet(this.x, this.y, BUBBLE_RADIUS, this.type);
+                if (this.frozen) {
+                    ctx.save();
+                    ctx.translate(this.x, this.y);
+                    ctx.beginPath();
+                    ctx.arc(0, 0, BUBBLE_RADIUS * 0.94, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(186, 230, 253, 0.34)';
+                    ctx.fill();
+                    ctx.lineWidth = 2.6;
+                    ctx.strokeStyle = '#e0f2fe';
+                    ctx.stroke();
+                    ctx.font = '15px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('❄️', 0, 1);
+                    ctx.restore();
+                }
             }
         }
 
@@ -508,12 +533,14 @@
             const activeKinds = Math.min(PLANETS.length, 5 + Math.floor((level - 1) / 2));
             const getRandomType = () => Math.floor(Math.random() * activeKinds);
             const patternType = (level - 1) % 5;
+            const frozenChance = level >= 2 ? Math.min(0.24, 0.14 + (level - 2) * 0.03) : 0;
+            const makeBubble = (r, c) => new Bubble(r, c, getRandomType(), r >= 1 && Math.random() < frozenChance);
 
             if (patternType === 0) {
                 for (let r = 0; r < 5; r++) {
                     const maxC = (r % 2 === 0) ? COLS : COLS - 1;
                     for (let c = 0; c < maxC; c++) {
-                        grid[r][c] = new Bubble(r, c, getRandomType());
+                        grid[r][c] = makeBubble(r, c);
                     }
                 }
             } else if (patternType === 1) {
@@ -522,7 +549,7 @@
                     const startC = Math.floor(r / 2);
                     const endC = maxC - Math.floor(r / 2);
                     for (let c = startC; c < endC; c++) {
-                        grid[r][c] = new Bubble(r, c, getRandomType());
+                        grid[r][c] = makeBubble(r, c);
                     }
                 }
             } else if (patternType === 2) {
@@ -530,7 +557,7 @@
                     const maxC = (r % 2 === 0) ? COLS : COLS - 1;
                     for (let c = 0; c < maxC; c++) {
                         if (r >= 2 && r <= 4 && c >= 2 && c <= 4) continue;
-                        grid[r][c] = new Bubble(r, c, getRandomType());
+                        grid[r][c] = makeBubble(r, c);
                     }
                 }
             } else if (patternType === 3) {
@@ -538,7 +565,7 @@
                     const maxC = (r % 2 === 0) ? COLS : COLS - 1;
                     for (let c = 0; c < maxC; c++) {
                         const isCross = (c === Math.floor(r / 2)) || (c === maxC - 1 - Math.floor(r / 2)) || r === 0 || r === 5;
-                        if (isCross) grid[r][c] = new Bubble(r, c, getRandomType());
+                        if (isCross) grid[r][c] = makeBubble(r, c);
                     }
                 }
             } else {
@@ -547,16 +574,102 @@
                     const maxC = (r % 2 === 0) ? COLS : COLS - 1;
                     if (r % 2 === 0) {
                         for (let c = 0; c < maxC; c++) {
-                            grid[r][c] = new Bubble(r, c, getRandomType());
+                            grid[r][c] = makeBubble(r, c);
                         }
                     } else {
                         const pillars = [0, Math.floor(maxC / 2), maxC - 1];
                         for (const c of pillars) {
-                            grid[r][c] = new Bubble(r, c, getRandomType());
+                            grid[r][c] = makeBubble(r, c);
                         }
                     }
                 }
             }
+            ensureNotAllFrozen();
+        }
+
+        // 모든 남은 버블이 얼음 코팅되어 진행 불가에 빠지지 않도록 안전 해동
+        function ensureNotAllFrozen() {
+            let total = 0;
+            let unfrozen = 0;
+            let lowestFrozen = null;
+            for (let r = 0; r < ROWS; r++) {
+                const maxC = (r % 2 === 0) ? COLS : COLS - 1;
+                for (let c = 0; c < maxC; c++) {
+                    const b = grid[r][c];
+                    if (!b) continue;
+                    total += 1;
+                    if (!b.frozen) unfrozen += 1;
+                    else lowestFrozen = b;
+                }
+            }
+            if (total > 0 && unfrozen === 0 && lowestFrozen) {
+                lowestFrozen.frozen = false;
+            }
+        }
+
+        // 인접한 칸에서 폭발이 일어나면 얼음 행성을 해동!
+        function thawAdjacentFrozen(clearedCells) {
+            let thawed = 0;
+            const scaleX = bubbleStageEl.clientWidth / WIDTH;
+            const scaleY = bubbleStageEl.clientHeight / HEIGHT;
+            clearedCells.forEach(({ r, c }) => {
+                for (const nb of getNeighbors(r, c)) {
+                    const b = grid[nb.r][nb.c];
+                    if (b && b.frozen) {
+                        b.frozen = false;
+                        thawed += 1;
+                        createParticles(b.x, b.y, 6);
+                        GameFX.spawnFloatingText(bubbleStageEl, b.x * scaleX, b.y * scaleY, '❄️ 해동!', '#bae6fd');
+                    }
+                }
+            });
+            ensureNotAllFrozen();
+            return thawed;
+        }
+
+        // 천장 1줄 하강 (새 행성 줄이 위에서 밀고 내려옴)
+        function dropCeilingRow(reasonText = '⬇️ 천장 하강!') {
+            const newGrid = Array.from({ length: ROWS }, () => new Array(COLS).fill(null));
+            let hitDeadline = false;
+
+            for (let r = ROWS - 2; r >= 0; r--) {
+                const oldMaxC = (r % 2 === 0) ? COLS : COLS - 1;
+                const newR = r + 1;
+                const newMaxC = (newR % 2 === 0) ? COLS : COLS - 1;
+                for (let c = 0; c < oldMaxC; c++) {
+                    const b = grid[r][c];
+                    if (!b) continue;
+                    const safeC = Math.min(c, newMaxC - 1);
+                    if (!newGrid[newR][safeC]) {
+                        newGrid[newR][safeC] = new Bubble(newR, safeC, b.type, b.frozen);
+                        if (newR >= ROWS - 1) hitDeadline = true;
+                    }
+                }
+            }
+
+            // 맨 윗줄(r=0)에 새 행성 줄 채우기
+            const activeKinds = Math.min(PLANETS.length, 5 + Math.floor((level - 1) / 2));
+            const frozenChance = level >= 2 ? 0.18 : 0;
+            for (let c = 0; c < COLS; c++) {
+                const t = Math.floor(Math.random() * activeKinds);
+                newGrid[0][c] = new Bubble(0, c, t, Math.random() < frozenChance);
+            }
+
+            grid = newGrid;
+            shotsUntilDrop = getDropInterval();
+            missStreak = 0;
+            ensureNotAllFrozen();
+
+            const scaleX = bubbleStageEl.clientWidth / WIDTH;
+            const scaleY = bubbleStageEl.clientHeight / HEIGHT;
+            QuizKit.triggerStageEffect(bubbleStageEl, 'bad');
+            GameFX.spawnFloatingText(bubbleStageEl, (WIDTH / 2) * scaleX, (HEIGHT * 0.35) * scaleY, reasonText, '#f87171');
+
+            if (hitDeadline) {
+                endGame();
+                return true;
+            }
+            return false;
         }
 
         function generateBubbleType() {
@@ -601,7 +714,8 @@
                 matches.push(curr);
                 for (const nb of getNeighbors(curr.r, curr.c)) {
                     const key = `${nb.r},${nb.c}`;
-                    if (!visited.has(key) && grid[nb.r][nb.c] && grid[nb.r][nb.c].type === type) {
+                    const b = grid[nb.r][nb.c];
+                    if (!visited.has(key) && b && !b.frozen && b.type === type) {
                         visited.add(key);
                         queue.push(nb);
                     }
@@ -674,7 +788,9 @@
 
             setTimeout(() => {
                 stageToastEl.classList.add('hidden');
-                shotsInRound = 0; // 새 라운드 시작 시 벽 반사 가이드 5발 초기화
+                shotsInRound = 0; // 새 라운드 시작 시 벽 반사 가이드 3발 초기화
+                shotsUntilDrop = getDropInterval();
+                missStreak = 0;
                 createGrid();
                 currentBubble = new Projectile(generateBubbleType(), SHOOTER_X, SHOOTER_Y);
                 nextBubbleType = generateBubbleType();
@@ -708,13 +824,14 @@
             if (closest) {
                 const isSupernova = Boolean(p.isSupernova);
                 projectile = null;
+                shotsUntilDrop -= 1;
 
                 if (isSupernova) {
-                    // 💥 초신성 만능 버블: 닿은 지점 주변 반경 내 모든 행성을 종류 상관없이 폭발!
+                    // 💥 초신성 만능 버블: 닿은 지점 주변 반경 내 모든 행성(얼음 포함)을 종류 상관없이 폭발!
                     const centerX = (closest.c * BUBBLE_RADIUS * 2) + BUBBLE_RADIUS + (closest.r % 2) * BUBBLE_RADIUS;
                     const centerY = (closest.r * BUBBLE_RADIUS * Math.sqrt(3)) + BUBBLE_RADIUS;
                     const blastRadius = BUBBLE_RADIUS * 3.15;
-                    let clearedCount = 0;
+                    const clearedCells = [];
 
                     for (let r = 0; r < ROWS; r++) {
                         const maxC = (r % 2 === 0) ? COLS : COLS - 1;
@@ -724,11 +841,11 @@
                                 createParticles(b.x, b.y, b.type);
                                 grid[r][c] = null;
                                 score += 15;
-                                clearedCount += 1;
+                                clearedCells.push({ r, c });
                             }
                         }
                     }
-                    // 초신성 자체 폭발 파티클
+                    missStreak = 0;
                     createParticles(centerX, centerY, 5);
                     scoreEl.textContent = score.toLocaleString();
                     GameFX.popScore(scoreEl);
@@ -742,15 +859,17 @@
                         bubbleStageEl,
                         centerX * scaleX,
                         centerY * scaleY,
-                        `💥 초신성! +${clearedCount * 15}`,
+                        `💥 초신성! +${clearedCells.length * 15}`,
                         '#38bdf8'
                     );
+                    thawAdjacentFrozen(clearedCells);
                     removeFloatingBubbles();
                     if (checkLevelClear()) return;
                 } else {
-                    grid[closest.r][closest.c] = new Bubble(closest.r, closest.c, p.type);
+                    grid[closest.r][closest.c] = new Bubble(closest.r, closest.c, p.type, false);
                     const matches = findMatches(closest.r, closest.c, p.type);
                     if (matches.length >= 3) {
+                        missStreak = 0;
                         const gained = matches.length * 10;
                         let sumX = 0;
                         let sumY = 0;
@@ -777,19 +896,30 @@
                             (sumY / matches.length) * scaleY,
                             `${PLANETS[p.type].name} +${gained}`
                         );
+                        thawAdjacentFrozen(matches);
                         removeFloatingBubbles();
                         if (checkLevelClear()) return;
 
-                        // 5번 터뜨릴 때마다 돌발 퀴즈 노출 + 충전 게이지 갱신
+                        // 8번 터뜨릴 때마다 돌발 퀴즈 노출 + 충전 게이지 갱신
                         popCount += 1;
                         updateQuizCharge();
-                        if (popCount % 5 === 0 && !isGameOver && !QuizKit.isQuizOpen()) {
+                        if (popCount % QUIZ_POP_INTERVAL === 0 && !isGameOver && !QuizKit.isQuizOpen()) {
                             setTimeout(() => triggerBubbleQuiz(), 160);
                         }
-                    } else if (closest.r >= ROWS - 1) {
-                        endGame();
-                        return;
+                    } else {
+                        missStreak += 1;
+                        if (closest.r >= ROWS - 1) {
+                            endGame();
+                            return;
+                        }
                     }
+                }
+
+                // 3연속 실패 또는 주기적 발사 카운트 도달 시 천장 1줄 하강!
+                if (missStreak >= MISS_DROP_LIMIT) {
+                    if (dropCeilingRow('⬇️ 3연속 실패! 천장 하강!')) return;
+                } else if (shotsUntilDrop <= 0) {
+                    if (dropCeilingRow('⬇️ 천장 1줄 하강!')) return;
                 }
 
                 // 위험선 근접 경고 표시 (하단 3줄 이내 도달 시)
@@ -962,14 +1092,13 @@
             ctx.font = '12px Google Sans, Noto Sans KR, sans-serif';
             ctx.fillText('위험선', 10, deadlineY - 6);
 
-            // 라운드 초반 5발 반사 가이드 남은 횟수 표시
+            // 천장 하강 카운트 · 연속 실패 · 반사 가이드 남은 횟수 표시
             const remainGuides = Math.max(0, MAX_REFLECT_GUIDE_SHOTS - shotsInRound);
-            if (remainGuides > 0) {
-                ctx.textAlign = 'right';
-                ctx.fillStyle = 'rgba(125, 211, 252, 0.9)';
-                ctx.fillText(`반사 가이드 ${remainGuides}/${MAX_REFLECT_GUIDE_SHOTS}`, WIDTH - 10, deadlineY - 6);
-                ctx.textAlign = 'left';
-            }
+            ctx.textAlign = 'right';
+            ctx.fillStyle = shotsUntilDrop <= 2 || missStreak >= 2 ? 'rgba(252, 165, 165, 0.95)' : 'rgba(125, 211, 252, 0.9)';
+            const guidePart = remainGuides > 0 ? `반사 ${remainGuides}/${MAX_REFLECT_GUIDE_SHOTS} · ` : '';
+            ctx.fillText(`${guidePart}하강까지 ${Math.max(0, shotsUntilDrop)}발 · 실패 ${missStreak}/${MISS_DROP_LIMIT}`, WIDTH - 10, deadlineY - 6);
+            ctx.textAlign = 'left';
             ctx.restore();
 
             // 발사 조준선 (향하는 방향으로 흐르는 점선 + 라운드 처음 5발 벽 반사 표시)
@@ -1057,6 +1186,8 @@
             QuizKit.resetSession();
             updateQuizCharge();
             shotsInRound = 0;
+            shotsUntilDrop = getDropInterval();
+            missStreak = 0;
             isGameOver = false;
             isPaused = false;
             isTransitioning = false;

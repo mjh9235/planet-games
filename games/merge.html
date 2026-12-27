@@ -26,10 +26,10 @@
             height: 100%;
         }
 
-        /* 게임 종료 기준선 (빨간 점선) */
+        /* 게임 종료 기준선 (빨간 점선 - 공간 긴장감을 위해 21% 위치로 하향) */
         #game-over-line {
             position: absolute;
-            top: 16.5%;
+            top: 21%;
             left: 0;
             right: 0;
             height: 2px;
@@ -46,7 +46,7 @@
 
         .danger-tag {
             position: absolute;
-            top: calc(16.5% - 18px);
+            top: calc(21% - 18px);
             left: 8px;
             font-size: 0.72rem;
             color: #fca5a5;
@@ -150,8 +150,8 @@
                     <h2 class="side-panel-title">🎮 게임 방법</h2>
                     <p class="how-to-box">
                         • 마우스·터치 또는 <kbd>←</kbd><kbd>→</kbd>+<kbd>Space</kbd>로 행성을 떨어뜨리세요.<br>
-                        • 똑같은 행성 두 개가 만나면 목성 너머 태양까지 진화합니다.<br>
-                        • <strong>25번 합칠 때마다 돌발 퀴즈!</strong> (<kbd>P</kbd> 일시정지)
+                        • 1,200점부터 해왕성도 낙하하며, 가끔 <strong>☄️ 소행성</strong>이 출현합니다!<br>
+                        • 소행성은 <strong>옆에서 행성 합체</strong> 또는 <strong>퀴즈 정답</strong>으로 부술 수 있어요.
                     </p>
                 </div>
 
@@ -199,14 +199,17 @@
         const PLANET_IMAGES = PlanetKit.preloadPlanetImages(PLANET_DATA);
 
         const MAX_LEVEL = PLANET_DATA.length - 1;
-        const START_DROP_LEVEL = 4; // 초반 드롭은 수성~지구(0~3)까지만 등장
-        const QUIZ_MERGE_INTERVAL = 25; // 25회 합칠 때마다 돌발 퀴즈 등장 (난이도 균형 조절)
+        const BASE_DROP_LEVEL = 4; // 초반 드롭은 수성~지구(0~3) 4종
+        const HARD_DROP_SCORE = 1200; // 1,200점 이상부터 해왕성 포함 5종으로 난이도 상승
+        const QUIZ_MERGE_INTERVAL = 25; // 25회 합칠 때마다 돌발 퀴즈 등장
+        const ASTEROID_DROP_INTERVAL = 12; // 12회 낙하마다(300점 이상) ☄️ 소행성 장애물 출현
+        const ASTEROID_RADIUS = 22;
 
         const CONTAINER_WIDTH = 400;
         const CONTAINER_HEIGHT = 580;
         const WALL_INSET = 8; // 둥근 유리 테두리와 행성이 겹치거나 잘리지 않도록 안쪽 여백 확보
         const DROP_POSITION_Y = 48;
-        const GAME_OVER_LINE_Y = 96;
+        const GAME_OVER_LINE_Y = 122;
 
         const container = document.getElementById('game-container');
         const scoreEl = document.getElementById('score');
@@ -246,6 +249,8 @@
         let engine, render, runner;
         let score = 0;
         let mergeCount = 0;
+        let dropCount = 0;
+        let hardModeAnnounced = false;
         let currentPlanetBody = null;
         let nextPlanetLevel = 0;
         let isDropping = false;
@@ -273,21 +278,24 @@
 
             QuizKit.openQuiz({
                 triggerText: `행성 ${mergeCount}회 합치기 달성!`,
-                rewardText: '작은 행성 최대 3개 제거 + 200점',
+                rewardText: '소행성·작은 행성 최대 2개 제거 + 200점',
                 penaltyText: '수성 1개 추가 낙하',
                 onCorrect: () => {
                     if (isGameOver) return;
                     const scaleX = container.clientWidth / CONTAINER_WIDTH;
                     const scaleY = container.clientHeight / CONTAINER_HEIGHT;
 
-                    const removable = Composite.allBodies(engine.world)
+                    // 소행성이 있으면 최우선 제거, 나머지는 가장 작은 행성 순으로 최대 2개 제거
+                    const asteroids = Composite.allBodies(engine.world)
+                        .filter(b => b.label === 'asteroid' && !b.isStatic);
+                    const smallPlanets = Composite.allBodies(engine.world)
                         .filter(b => b.label === 'planet' && !b.isStatic && b !== currentPlanetBody)
-                        .sort((a, b) => a.level - b.level)
-                        .slice(0, 3);
+                        .sort((a, b) => a.level - b.level);
+                    const removable = [...asteroids, ...smallPlanets].slice(0, 2);
 
                     removable.forEach(b => {
-                        const p = PLANET_DATA[b.level];
-                        spawnBounceSparks(b.position.x, b.position.y, p.particleColor, 1.4);
+                        const color = b.label === 'asteroid' ? '#f87171' : PLANET_DATA[b.level].particleColor;
+                        spawnBounceSparks(b.position.x, b.position.y, color, 1.4);
                         Composite.remove(engine.world, b);
                     });
 
@@ -300,7 +308,7 @@
                         (CONTAINER_WIDTH / 2) * scaleX,
                         (CONTAINER_HEIGHT * 0.38) * scaleY,
                         removable.length > 0
-                            ? `✨ 작은 행성 ${removable.length}개 제거! +200`
+                            ? `✨ 장애물·행성 ${removable.length}개 제거! +200`
                             : '✨ 퀴즈 보너스! +200',
                         '#4ade80'
                     );
@@ -387,8 +395,56 @@
             }
         }
 
+        // ☄️ 소행성(장애물) 물리 객체 생성 - 합쳐지지 않고 인접 합체 충격파 또는 퀴즈 정답으로만 파괴
+        function createAsteroid(x, y) {
+            const body = Bodies.circle(x, y, ASTEROID_RADIUS, {
+                restitution: 0.14,
+                friction: 0.45,
+                frictionAir: 0.01,
+                density: 0.0024,
+                label: 'asteroid',
+                render: { visible: false }
+            });
+            body.isAsteroid = true;
+            return body;
+        }
+
+        function drawAsteroid(ctx, body) {
+            ctx.save();
+            ctx.translate(body.position.x, body.position.y);
+            ctx.rotate(body.angle);
+            const r = ASTEROID_RADIUS;
+            const grad = ctx.createRadialGradient(-r * 0.3, -r * 0.3, 3, 0, 0, r * 1.1);
+            grad.addColorStop(0, '#94a3b8');
+            grad.addColorStop(0.55, '#475569');
+            grad.addColorStop(1, '#1e293b');
+            ctx.beginPath();
+            for (let i = 0; i < 9; i++) {
+                const a = (i / 9) * Math.PI * 2;
+                const rad = r * (i % 2 === 0 ? 1.0 : 0.86);
+                const px = Math.cos(a) * rad;
+                const py = Math.sin(a) * rad;
+                if (i === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.fillStyle = grad;
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = 'rgba(248, 113, 113, 0.85)';
+            ctx.stroke();
+
+            // 운석 구덩이
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+            ctx.beginPath(); ctx.arc(-6, -4, 4.2, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(7, 5, 3.4, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(3, -8, 2.5, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+        }
+
         function spawnNextPlanet() {
-            nextPlanetLevel = Math.floor(Math.random() * START_DROP_LEVEL);
+            const maxDrop = score >= HARD_DROP_SCORE ? BASE_DROP_LEVEL + 1 : BASE_DROP_LEVEL;
+            nextPlanetLevel = Math.floor(Math.random() * maxDrop);
             const nextPlanet = PLANET_DATA[nextPlanetLevel];
             nextPlanetEl.innerHTML = nextPlanet.createSvg('w-full h-full');
             nextPlanetNameEl.textContent = nextPlanet.name;
@@ -406,11 +462,28 @@
             if (!currentPlanetBody || isDropping || isGameOver || isPaused) return;
 
             isDropping = true;
+            dropCount += 1;
             GameFX.discoverPlanet(PLANET_DATA[currentPlanetBody.level].id);
             GameFX.play('drop');
             Body.setStatic(currentPlanetBody, false);
             justDroppedPlanet = currentPlanetBody;
             currentPlanetBody = null;
+
+            // 일정 낙하 횟수마다(300점 이상) ☄️ 소행성 장애물 1개 출현
+            if (score >= 300 && dropCount % ASTEROID_DROP_INTERVAL === 0) {
+                const ax = CONTAINER_WIDTH * (0.22 + Math.random() * 0.56);
+                const asteroid = createAsteroid(ax, DROP_POSITION_Y + 20);
+                Composite.add(engine.world, asteroid);
+                const scaleX = container.clientWidth / CONTAINER_WIDTH;
+                const scaleY = container.clientHeight / CONTAINER_HEIGHT;
+                GameFX.spawnFloatingText(
+                    container,
+                    ax * scaleX,
+                    (DROP_POSITION_Y + 34) * scaleY,
+                    '☄️ 소행성 출현!',
+                    '#fca5a5'
+                );
+            }
 
             if (dropTimer) clearTimeout(dropTimer);
             dropTimer = setTimeout(() => {
@@ -450,9 +523,16 @@
             ctx.stroke();
             ctx.restore();
 
-            // 모든 행성 그리기 (충돌 시 탄성 스쿼시·스트레치 효과 적용)
+            // 모든 행성 및 소행성 그리기 (충돌 시 탄성 스쿼시·스트레치 효과 적용)
             let hasDangerPlanet = false;
             for (const body of bodies) {
+                if (body.label === 'asteroid') {
+                    drawAsteroid(ctx, body);
+                    if (!body.isStatic && body.position.y - ASTEROID_RADIUS < GAME_OVER_LINE_Y + 42) {
+                        hasDangerPlanet = true;
+                    }
+                    continue;
+                }
                 if (body.label !== 'planet') continue;
                 const planet = PLANET_DATA[body.level];
                 const img = PLANET_IMAGES[body.level];
@@ -566,6 +646,38 @@
                 scoreEl.textContent = score.toLocaleString();
                 GameFX.popScore(scoreEl);
                 GameFX.updateBest('merge', score, bestScoreEl);
+
+                // 1,200점 돌파 시 해왕성 낙하 난이도 상승 안내
+                if (!hardModeAnnounced && score >= HARD_DROP_SCORE) {
+                    hardModeAnnounced = true;
+                    const sxHard = container.clientWidth / CONTAINER_WIDTH;
+                    const syHard = container.clientHeight / CONTAINER_HEIGHT;
+                    GameFX.spawnFloatingText(
+                        container,
+                        (CONTAINER_WIDTH / 2) * sxHard,
+                        (CONTAINER_HEIGHT * 0.28) * syHard,
+                        '⚡ 난이도 UP! 해왕성 낙하!',
+                        '#38bdf8'
+                    );
+                }
+
+                // 합체 충격파로 주변 소행성 파괴!
+                const blastRange = PLANET_DATA[nextLevel].radius + 54;
+                const nearbyAsteroids = Composite.allBodies(engine.world).filter(
+                    b => b.label === 'asteroid' && Vector.magnitude(Vector.sub(b.position, mergePos)) <= blastRange
+                );
+                if (nearbyAsteroids.length > 0) {
+                    const sxAst = container.clientWidth / CONTAINER_WIDTH;
+                    const syAst = container.clientHeight / CONTAINER_HEIGHT;
+                    nearbyAsteroids.forEach(ast => {
+                        spawnBounceSparks(ast.position.x, ast.position.y, '#fca5a5', 1.5);
+                        Composite.remove(engine.world, ast);
+                        score += 100;
+                        GameFX.spawnFloatingText(container, ast.position.x * sxAst, ast.position.y * syAst, '💥 소행성 파괴! +100', '#4ade80');
+                    });
+                    scoreEl.textContent = score.toLocaleString();
+                    GameFX.updateBest('merge', score, bestScoreEl);
+                }
                 if (PLANET_DATA[nextLevel].order > 0) {
                     GameFX.discoverPlanet(PLANET_DATA[nextLevel].id);
                 }
@@ -621,7 +733,7 @@
                 if (bodyA.label === 'gameOverSensor' || bodyB.label === 'gameOverSensor') {
                     const planet = (bodyA.label === 'gameOverSensor') ? bodyB : bodyA;
                     if (
-                        planet.label === 'planet' &&
+                        (planet.label === 'planet' || planet.label === 'asteroid') &&
                         !planet.isStatic &&
                         planet !== currentPlanetBody &&
                         planet !== justDroppedPlanet &&
@@ -658,6 +770,8 @@
         function initGame() {
             score = 0;
             mergeCount = 0;
+            dropCount = 0;
+            hardModeAnnounced = false;
             QuizKit.resetSession();
             updateQuizCharge();
             isDropping = false;
