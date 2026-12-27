@@ -328,11 +328,11 @@
         ]
     };
 
-    // 난이도별 중복 방지 출제 큐
-    const shuffledQueues = {
-        elementary: [],
-        middle: [],
-        high: []
+    // 직전 출제 문제만 연속 중복 방지하며, 선택한 수준 안에서 매번 완전 무작위 출제
+    const lastQuestionIdxByLevel = {
+        elementary: -1,
+        middle: -1,
+        high: -1
     };
 
     function getLevel() {
@@ -355,21 +355,28 @@
         return LEVEL_META[levelId || getLevel()] || LEVEL_META.middle;
     }
 
-    function shuffleCopy(list) {
-        const arr = list.slice();
-        for (let i = arr.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [arr[i], arr[j]] = [arr[j], arr[i]];
-        }
-        return arr;
-    }
-
     function nextQuestion(levelId) {
         const lv = levelId && QUIZ_BANK[levelId] ? levelId : getLevel();
-        if (!shuffledQueues[lv] || shuffledQueues[lv].length === 0) {
-            shuffledQueues[lv] = shuffleCopy(QUIZ_BANK[lv]);
+        const pool = QUIZ_BANK[lv];
+        let pickedIdx = Math.floor(Math.random() * pool.length);
+        if (pool.length > 1 && pickedIdx === lastQuestionIdxByLevel[lv]) {
+            pickedIdx = (pickedIdx + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length;
         }
-        return shuffledQueues[lv].pop();
+        lastQuestionIdxByLevel[lv] = pickedIdx;
+
+        // 보기 순서도 매번 무작위로 섞어 출제
+        const base = pool[pickedIdx];
+        const indexed = base.choices.map((text, idx) => ({ text, isAnswer: idx === base.answer }));
+        for (let i = indexed.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [indexed[i], indexed[j]] = [indexed[j], indexed[i]];
+        }
+        return {
+            q: base.q,
+            choices: indexed.map(c => c.text),
+            answer: indexed.findIndex(c => c.isAnswer),
+            explain: base.explain
+        };
     }
 
     let modalEl = null;

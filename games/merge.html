@@ -145,7 +145,7 @@
                     <p class="how-to-box">
                         • 마우스나 손가락으로 좌우 위치를 정하고 클릭(터치)해 행성을 떨어뜨리세요.<br>
                         • 똑같은 행성 두 개가 만나면 한 단계 더 큰 행성으로 합쳐집니다.<br>
-                        • <strong>10번 합칠 때마다 돌발 퀴즈!</strong> 정답 시 작은 행성 3개 제거 +200점!
+                        • <strong>25번 합칠 때마다 돌발 퀴즈!</strong> 정답 시 작은 행성 3개 제거 +200점!
                     </p>
                 </div>
 
@@ -180,7 +180,7 @@
 
     <script src="../shared/planets.js?v=9"></script>
     <script src="../shared/game-fx.js?v=2"></script>
-    <script src="../shared/quiz-kit.js?v=2"></script>
+    <script src="../shared/quiz-kit.js?v=3"></script>
     <script>
         // 우주 별 배경 초기화
         PlanetKit.initStarfield(75);
@@ -193,6 +193,7 @@
 
         const MAX_LEVEL = PLANET_DATA.length - 1;
         const START_DROP_LEVEL = 4; // 초반 드롭은 수성~지구(0~3)까지만 등장
+        const QUIZ_MERGE_INTERVAL = 25; // 25회 합칠 때마다 돌발 퀴즈 등장 (난이도 균형 조절)
 
         const CONTAINER_WIDTH = 400;
         const CONTAINER_HEIGHT = 580;
@@ -575,9 +576,9 @@
                     y: -popBoost * newPlanet.mass
                 });
 
-                // 행성 10회 합치기마다 돌발 퀴즈 노출
+                // 행성 25회 합치기마다 돌발 퀴즈 노출
                 mergeCount += 1;
-                if (mergeCount % 10 === 0 && !isGameOver && !QuizKit.isQuizOpen()) {
+                if (mergeCount % QUIZ_MERGE_INTERVAL === 0 && !isGameOver && !QuizKit.isQuizOpen()) {
                     setTimeout(() => triggerMergeQuiz(), 160);
                 }
             }
