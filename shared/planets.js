@@ -412,6 +412,70 @@
         };
     });
 
+    // 행성 합치기 최종 진화 단계(9단계): 태양 (목성 + 목성 -> 태양)
+    const SUN_STAR = {
+        id: 'sun',
+        name: '태양',
+        order: 0,
+        sizeOrder: 9,
+        type: '항성 (태양계의 중심)',
+        color: '#f59e0b',
+        particleColor: '#fde047',
+        desc: '스스로 빛과 열을 내는 태양계 중심의 거대한 항성',
+        tags: ['태양계 중심 항성', '수소 핵융합', '흑점·코로나'],
+        details: [
+            '태양은 행성이 아니라 스스로 빛과 열을 내는 "항성(별)"으로, 태양계 전체 질량의 약 99.8%를 차지하는 거대한 천체입니다. 주로 수소와 헬륨 기체로 이루어져 있으며, 중심부에서 일어나는 수소 핵융합 반응으로 엄청난 에너지를 만들어 냅니다.',
+            '태양의 밝은 표면(광구)은 온도가 약 6,000℃에 이르며, 내부 대류 현상 때문에 쌀알을 뿌려 놓은 듯한 "쌀알 무늬"와 주변보다 온도가 낮아 어둡게 보이는 "흑점"이 관측됩니다.',
+            '표면 바깥쪽에는 붉은 불꽃처럼 솟아오르는 홍염과, 개기 일식 때 진줏빛으로 넓게 퍼져 보이는 초고온 대기층 "코로나"가 태양을 감싸고 있습니다. 태양의 강력한 중력이 수성부터 해왕성까지 모든 행성을 공전 궤도에 붙잡아 둡니다.'
+        ],
+        radius: 72,
+        score: 2560,
+        restitution: 0.50,
+        physicsDensity: 0.0013,
+        frictionAir: 0.007,
+        bounceLabel: '초고온 플라스마 항성',
+        drawScale: 1.1905,
+        createSvg: function (className = 'planet-svg') {
+            const u = nextUid('sun');
+            return `<svg width="100" height="100" viewBox="0 0 100 100" class="${className}" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <radialGradient id="${u}_corona" cx="50%" cy="50%" r="50%">
+                        <stop offset="72%" stop-color="#f59e0b" stop-opacity="0.55"/>
+                        <stop offset="88%" stop-color="#fbbf24" stop-opacity="0.24"/>
+                        <stop offset="100%" stop-color="#fde047" stop-opacity="0"/>
+                    </radialGradient>
+                    <radialGradient id="${u}_core" cx="38%" cy="34%" r="68%">
+                        <stop offset="0%" stop-color="#fffbeb"/>
+                        <stop offset="32%" stop-color="#fde047"/>
+                        <stop offset="68%" stop-color="#f97316"/>
+                        <stop offset="92%" stop-color="#dc2626"/>
+                        <stop offset="100%" stop-color="#991b1b"/>
+                    </radialGradient>
+                    <clipPath id="${u}_clip"><circle cx="50" cy="50" r="42"/></clipPath>
+                </defs>
+                <!-- 은은한 태양 코로나 광채 -->
+                <circle cx="50" cy="50" r="49" fill="url(#${u}_corona)"/>
+                <g clip-path="url(#${u}_clip)">
+                    <circle cx="50" cy="50" r="42" fill="url(#${u}_core)"/>
+                    <!-- 태양 표면 플라스마 대류 무늬 -->
+                    <path d="M12 34 Q36 22 60 36 T92 32" fill="none" stroke="#fef08a" stroke-width="4.5" opacity="0.42"/>
+                    <path d="M8 56 Q34 68 62 52 T94 58" fill="none" stroke="#fed7aa" stroke-width="4" opacity="0.35"/>
+                    <path d="M18 74 Q48 64 80 76" fill="none" stroke="#ea580c" stroke-width="5" opacity="0.38"/>
+                    <!-- 태양 흑점 (Sunspots) -->
+                    <ellipse cx="62" cy="44" rx="5.2" ry="3.8" fill="#7c2d12" opacity="0.72" transform="rotate(-15 62 44)"/>
+                    <ellipse cx="62" cy="44" rx="2.6" ry="1.9" fill="#450a0a" opacity="0.88" transform="rotate(-15 62 44)"/>
+                    <ellipse cx="36" cy="60" rx="3.8" ry="2.6" fill="#7c2d12" opacity="0.65" transform="rotate(12 36 60)"/>
+                    <ellipse cx="36" cy="60" rx="1.8" ry="1.2" fill="#450a0a" opacity="0.82" transform="rotate(12 36 60)"/>
+                    <!-- 천문 리얼리즘 주연 감광(Limb Darkening) 음영 -->
+                    <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(124,45,18,0.42)" stroke-width="6"/>
+                </g>
+                <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(254,240,138,0.72)" stroke-width="1.8"/>
+            </svg>`;
+        }
+    };
+
+    MERGE_PLANETS.push(SUN_STAR);
+
     /**
      * SVG 문자열을 Canvas에서 바로 그릴 수 있는 Image 객체로 미리 로드합니다.
      */

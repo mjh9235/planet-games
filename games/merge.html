@@ -94,7 +94,7 @@
         <!-- 공통 게임 헤더 -->
         <header class="game-header">
             <h1 class="game-title"><img src="../shared/favicon-saturn.svg?v=4" alt="" class="title-icon">행성 합치기</h1>
-            <p class="game-subtitle">같은 행성끼리 부딪혀 더 큰 행성으로 진화시키세요! <span id="quiz-level-pill" class="quiz-level-pill"></span></p>
+            <p class="game-subtitle">같은 행성을 합쳐 목성 너머 태양까지 진화시키세요! <span id="quiz-level-pill" class="quiz-level-pill"></span></p>
         </header>
 
         <div class="game-layout">
@@ -178,8 +178,8 @@
         </div>
     </div>
 
-    <script src="../shared/planets.js?v=9"></script>
-    <script src="../shared/game-fx.js?v=2"></script>
+    <script src="../shared/planets.js?v=10"></script>
+    <script src="../shared/game-fx.js?v=3"></script>
     <script src="../shared/quiz-kit.js?v=3"></script>
     <script>
         // 우주 별 배경 초기화
@@ -551,8 +551,11 @@
                 scoreEl.textContent = score.toLocaleString();
                 GameFX.popScore(scoreEl);
                 GameFX.updateBest('merge', score, bestScoreEl);
-                GameFX.discoverPlanet(PLANET_DATA[nextLevel].id);
-                GameFX.play('merge');
+                if (PLANET_DATA[nextLevel].order > 0) {
+                    GameFX.discoverPlanet(PLANET_DATA[nextLevel].id);
+                }
+                const isSunBorn = nextLevel === MAX_LEVEL;
+                GameFX.play(isSunBorn ? 'clear' : 'merge');
 
                 // 합쳐진 위치에 플로팅 점수 & 진화 행성명 표시
                 const scaleX = container.clientWidth / CONTAINER_WIDTH;
@@ -561,11 +564,19 @@
                     container,
                     mergePos.x * scaleX,
                     mergePos.y * scaleY,
-                    `${PLANET_DATA[nextLevel].name}! +${PLANET_DATA[nextLevel].score}`
+                    isSunBorn
+                        ? `☀️ 태양 탄생! +${PLANET_DATA[nextLevel].score.toLocaleString()}`
+                        : `${PLANET_DATA[nextLevel].name}! +${PLANET_DATA[nextLevel].score}`,
+                    isSunBorn ? '#fde047' : undefined
                 );
 
-                // 대형 행성(토성·목성) 합체 시 경쾌한 화면 흔들림 연출
-                if (nextLevel >= 6) {
+                // 대형 행성(토성·목성) 및 태양 탄생 시 특별 시각 연출
+                if (isSunBorn) {
+                    spawnBounceSparks(mergePos.x, mergePos.y, '#fde047', 2.0);
+                    spawnBounceSparks(mergePos.x, mergePos.y, '#fb923c', 1.8);
+                    QuizKit.triggerStageEffect(container, 'shake');
+                    QuizKit.triggerStageEffect(container, 'good');
+                } else if (nextLevel >= 6) {
                     QuizKit.triggerStageEffect(container, 'shake');
                 }
 

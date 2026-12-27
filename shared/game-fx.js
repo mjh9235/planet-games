@@ -266,15 +266,20 @@
 
     function openPlanetInfoModal(planetId, onClose) {
         if (!global.PlanetKit || !global.PlanetKit.SOLAR_PLANETS) return;
-        const planet = global.PlanetKit.SOLAR_PLANETS.find(p => p.id === planetId);
+        const planet = global.PlanetKit.SOLAR_PLANETS.find(p => p.id === planetId)
+            || (global.PlanetKit.MERGE_PLANETS || []).find(p => p.id === planetId);
         if (!planet) return;
 
         const modal = ensureSharedPlanetModal();
         onModalCloseCb = onClose || null;
 
         modal.querySelector('.shared-planet-icon').innerHTML = planet.createSvg('w-full h-full');
-        modal.querySelector('.shared-planet-badge').textContent = `${planet.order}번째 행성 · ${planet.type || '태양계 행성'}`;
-        modal.querySelector('.shared-planet-name').textContent = `${planet.order}. ${planet.name}`;
+        modal.querySelector('.shared-planet-badge').textContent = planet.order > 0
+            ? `${planet.order}번째 행성 · ${planet.type || '태양계 행성'}`
+            : (planet.type || '태양계의 중심 · 항성');
+        modal.querySelector('.shared-planet-name').textContent = planet.order > 0
+            ? `${planet.order}. ${planet.name}`
+            : `☀️ ${planet.name}`;
         modal.querySelector('.shared-planet-tags').innerHTML = (planet.tags || [])
             .map(tag => `<span class="shared-planet-chip">#${tag}</span>`)
             .join('');
