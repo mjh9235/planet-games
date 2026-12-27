@@ -241,6 +241,26 @@ html, body {
     padding: 2.25rem 1rem 2.25rem;
 }
 
+/* 게임 페이지는 모든 화면·확대/축소에서 한 화면 안에 게임이 최대로 보이도록 상단 여백 컴팩트 유지 */
+body.game-page .page-shell {
+    padding-top: 0.95rem;
+    padding-bottom: 1.5rem;
+}
+
+body.game-page .game-header {
+    min-height: 0;
+    margin-bottom: 0.55rem;
+}
+
+body.game-page .game-title {
+    font-size: clamp(1.25rem, 3vw, 1.85rem);
+    margin-bottom: 0.18rem;
+}
+
+body.game-page .game-main-col {
+    gap: 0.5rem;
+}
+
 .game-header {
     text-align: center;
     min-height: 68px;

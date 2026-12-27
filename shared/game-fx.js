@@ -274,6 +274,57 @@
         return '수습 탐험가';
     }
 
+    /**
+     * 모든 환경(모바일·태블릿·데스크톱·브라우저 확대/축소)에서
+     * 스크롤 없이 한 화면(viewport) 안에 게임 보드 전체가 딱 들어오도록 실시간 자동 맞춤
+     */
+    function bindViewportFit(stageEl, aspectW, aspectH, minWidthPx = 200) {
+        if (!stageEl || !stageEl.parentElement) return;
+
+        let rafId = null;
+        const applyFit = () => {
+            rafId = null;
+            const parent = stageEl.parentElement;
+            if (!parent) return;
+
+            const parentW = parent.clientWidth;
+            if (parentW <= 0) return;
+
+            // 스크롤 위치에 영향받지 않도록 페이지 최상단 기준 스테이지 시작 Y 좌표 계산
+            const stageTop = stageEl.getBoundingClientRect().top + window.scrollY;
+            const viewportH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+            const bottomMargin = 14;
+            const availH = Math.max(180, viewportH - stageTop - bottomMargin);
+
+            const ratio = aspectW / aspectH;
+            const maxWByHeight = availH * ratio;
+            const targetW = Math.floor(Math.max(Math.min(minWidthPx, parentW), Math.min(parentW, maxWByHeight)));
+
+            stageEl.style.width = `${targetW}px`;
+            stageEl.style.marginLeft = 'auto';
+            stageEl.style.marginRight = 'auto';
+        };
+
+        const scheduleFit = () => {
+            if (rafId !== null) cancelAnimationFrame(rafId);
+            rafId = requestAnimationFrame(applyFit);
+        };
+
+        scheduleFit();
+        window.addEventListener('resize', scheduleFit, { passive: true });
+        window.addEventListener('orientationchange', () => setTimeout(scheduleFit, 120), { passive: true });
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', scheduleFit, { passive: true });
+        }
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(scheduleFit).catch(() => {});
+        }
+        if (typeof ResizeObserver !== 'undefined') {
+            const ro = new ResizeObserver(scheduleFit);
+            ro.observe(stageEl.parentElement);
+        }
+    }
+
     // 게임 화면 어디서든 행성을 클릭하면 중2 과학 3문단 상세 모달을 열어주는 공용 모달
     let sharedModalEl = null;
     let onModalCloseCb = null;
@@ -368,6 +419,7 @@
         getAchievements,
         unlockAchievement,
         getExplorerRank,
+        bindViewportFit,
         openPlanetInfoModal
     };
 })(window);

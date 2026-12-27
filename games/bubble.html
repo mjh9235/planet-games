@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../shared/common.css?v=19">
+    <link rel="stylesheet" href="../shared/common.css?v=20">
     <style>
         #bubble-stage {
             width: 100%;
@@ -65,21 +65,8 @@
             display: none;
         }
 
-        /* 태블릿 가로·데스크톱 확대·작은 노트북에서도 HUD 폭(440px)은 유지하고 게임 보드만 비율 축소 */
-        @media (min-width: 860px) and (max-height: 860px) {
-            #bubble-stage {
-                width: clamp(280px, calc((100dvh - 235px) * 440 / 580), 100%);
-                margin: 0 auto;
-            }
-        }
-
-        /* 모바일에서 스크롤 없이 상단바+점수판+게임 전체가 한 화면에 보이도록 비율 유지 자동 축소 */
+        /* 보드 크기는 GameFX.bindViewportFit이 모든 화면·확대/축소 높이에 1px 단위로 자동 맞춤 */
         @media (max-width: 859px) {
-            #bubble-stage {
-                width: clamp(240px, calc((100dvh - 252px) * 440 / 580), 100%);
-                margin: 0 auto;
-            }
-
             #next-bubble-preview {
                 width: 32px;
                 height: 32px;
@@ -87,7 +74,7 @@
         }
     </style>
 </head>
-<body>
+<body class="game-page">
     <!-- 반짝이는 우주 별 배경 -->
     <div id="starfield"></div>
 
@@ -209,7 +196,7 @@
     </div>
 
     <script src="../shared/planets.js?v=11"></script>
-    <script src="../shared/game-fx.js?v=4"></script>
+    <script src="../shared/game-fx.js?v=5"></script>
     <script src="../shared/quiz-kit.js?v=5"></script>
     <script>
         // 우주 별 배경 초기화
@@ -240,6 +227,7 @@
         GameFX.bindSoundButton(soundBtn);
         GameFX.updateBest('bubble', 0, bestScoreEl);
         GameFX.initMobileCollapsibles();
+        GameFX.bindViewportFit(bubbleStageEl, 440, 580);
 
         const quizLevelPillEl = document.getElementById('quiz-level-pill');
         const quizChargeTextEl = document.getElementById('quiz-charge-text');
