@@ -68,7 +68,7 @@
         /* 모바일에서 스크롤 없이 상단바+점수판+게임 전체가 한 화면에 보이도록 비율 유지 자동 축소 */
         @media (max-width: 859px) {
             #bubble-stage {
-                width: min(100%, calc((100dvh - 220px) * 440 / 580));
+                width: clamp(240px, calc((100dvh - 220px) * 440 / 580), 100%);
                 margin: 0 auto;
             }
 

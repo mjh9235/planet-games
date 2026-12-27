@@ -478,8 +478,8 @@
             color: #e2e8f0;
         }
 
-        /* 모바일 좁은 화면에서 메인 카드·난이도 버튼 텍스트박스 깨짐 방지 */
-        @media (max-width: 560px) {
+        /* 모바일 및 좁은 창(640px 이하)에서 메인 카드·난이도 버튼 텍스트박스 깨짐 방지 */
+        @media (max-width: 640px) {
             .hero-box {
                 padding: 1.15rem 0.85rem;
                 margin-bottom: 0.9rem;
@@ -547,6 +547,8 @@
 
             .game-card-best {
                 font-size: 0.76rem;
+                overflow: hidden;
+                text-overflow: ellipsis;
             }
 
             .game-card .pixel-btn {

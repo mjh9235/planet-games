@@ -230,7 +230,7 @@
         /* 모바일에서 스크롤 없이 상단바+점수판+8x8 보드 전체가 한 화면에 보이도록 자동 축소 */
         @media (max-width: 859px) {
             #pang-stage {
-                width: min(100%, calc(100dvh - 225px));
+                width: clamp(260px, calc(100dvh - 225px), 100%);
                 margin: 0 auto;
             }
 
